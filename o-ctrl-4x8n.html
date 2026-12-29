@@ -3,12 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Owner Dashboard — CHATKARA RESTAURANT</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Owner Access — Chatkara</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/styles.css" />
   <style>
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 95; background: #0c0c0d; color: #fff;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lock-card {
+      width: 100%; max-width: 390px; background: #171717; border: 1px solid rgba(196,154,85,0.45);
+      border-radius: 20px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .lock-screen.unlocked { display: none; }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
     .kpi { padding: 16px 18px; }
     .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
@@ -17,27 +27,43 @@
   </style>
 </head>
 <body>
+  <div id="lock" class="lock-screen">
+    <form class="lock-card" onsubmit="unlock(event)">
+      <div class="logo-mark dark" style="width:48px; height:48px; font-size:24px; margin-bottom:16px;">C</div>
+      <div style="font-size:10px; font-weight:700; letter-spacing:0.22em; color:var(--gold); text-transform:uppercase;">Private Owner Portal</div>
+      <h1 style="font-size:26px; margin:6px 0 8px;">Owner Dashboard</h1>
+      <p style="font-size:12px; color:#b8b2aa; margin:0 0 18px; line-height:1.5;">Enter owner passcode to view revenue analytics, live orders &amp; UPI QR settings.</p>
+      <input id="pass-input" type="password" class="input" required placeholder="Enter passcode" style="background:#101012; color:#fff; border-color:rgba(255,255,255,0.18); margin-bottom:10px;" />
+      <div id="pass-err" style="font-size:11px; color:#f87171; min-height:16px; margin-bottom:8px;"></div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Unlock Owner Dashboard</button>
+      <div style="margin-top:14px; font-size:10px; color:#8a857c; text-align:center;">
+        Note: Client-side gate on GitHub Pages demo. Real server auth runs on the main Next.js backend.
+      </div>
+    </form>
+  </div>
+
   <div class="demo-ribbon">
-    Static Owner Dashboard Demo (updates live from <a href="qr.html" target="_blank">QR Menu</a> &amp; <a href="manager.html" target="_blank">Manager Desk</a> in your browser).
+    Private Owner Dashboard (Static Browser Demo — synced locally in this browser).
   </div>
   <div class="dash-shell">
     <aside class="dash-side">
       <div>
-        <a href="index.html" class="logo" style="padding: 4px 8px 18px;">
+        <div class="logo" style="padding: 4px 8px 18px;">
           <div class="logo-mark dark">C</div>
           <div>
             <div class="logo-title" style="color:#fff;">CHATKARA</div>
             <div class="logo-sub" style="color:var(--gold);">Owner Dashboard</div>
           </div>
-        </a>
+        </div>
         <div class="dash-side-nav">
           <button class="dash-nav-btn active" data-tab="overview" onclick="setTab('overview')">Overview</button>
           <button class="dash-nav-btn" data-tab="settings" onclick="setTab('settings')">Settings &amp; UPI QR</button>
         </div>
       </div>
       <div class="dash-side-foot" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:12px; display:flex; flex-direction:column; gap:8px;">
-        <a href="manager.html" class="btn btn-sm" style="background:rgba(255,255,255,0.08); color:#fff;">Manager Desk →</a>
+        <a href="m-desk-7k9p.html" class="btn btn-sm" style="background:rgba(255,255,255,0.08); color:#fff;">Manager Desk →</a>
         <a href="presentation.html" class="btn btn-sm" style="background:rgba(196,154,85,0.18); color:#e8d5b0;">13-Slide Pitch Deck</a>
+        <button class="btn btn-sm" style="background:rgba(220,38,38,0.18); color:#fca5a5;" onclick="lockNow()">Lock Panel</button>
       </div>
     </aside>
 
@@ -50,6 +76,7 @@
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="badge badge-dark">Owner</span>
           <a href="qr.html" target="_blank" class="btn btn-sm btn-primary">QR Menu ↗</a>
+          <button class="btn btn-sm btn-outline" onclick="lockNow()">Lock</button>
         </div>
       </div>
       <div class="dash-body" id="body"></div>
@@ -59,6 +86,36 @@
   <script src="assets/data.js"></script>
   <script src="assets/store.js"></script>
   <script>
+    var HASH = "2c6f6c473bd95bcb771e8707023eeaf68d9b5132ef4405b6049193f503d19633";
+    var SKEY = "chk_own_unlocked";
+
+    async function sha256(str) {
+      var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+    async function unlock(e) {
+      e.preventDefault();
+      var val = document.getElementById("pass-input").value;
+      var h = await sha256(val);
+      if (h === HASH) {
+        sessionStorage.setItem(SKEY, "1");
+        document.getElementById("lock").classList.add("unlocked");
+        document.getElementById("pass-err").textContent = "";
+        render();
+      } else {
+        document.getElementById("pass-err").textContent = "Incorrect passcode.";
+      }
+    }
+    function lockNow() {
+      sessionStorage.removeItem(SKEY);
+      document.getElementById("pass-input").value = "";
+      document.getElementById("body").innerHTML = "";
+      document.getElementById("lock").classList.remove("unlocked");
+    }
+    if (sessionStorage.getItem(SKEY) === "1") {
+      document.getElementById("lock").classList.add("unlocked");
+    }
+
     var tab = "overview";
     function setTab(t) {
       tab = t;
@@ -67,7 +124,6 @@
       });
       render();
     }
-
     function saveSettings(e) {
       e.preventDefault();
       var st = window.ChatkaraDemo.load();
@@ -104,7 +160,6 @@
       var pendAmt = pendingPay.reduce(function (s, o) { return s + o.total; }, 0);
       var aov = paid.length ? Math.round(rev / paid.length) : 0;
 
-      // Best sellers
       var counts = {};
       orders.forEach(function (o) {
         o.items.forEach(function (i) {
@@ -122,7 +177,7 @@
 
       el.innerHTML =
         '<h1 style="margin:0 0 4px; font-size:28px;">Owner Overview</h1>' +
-        '<div class="muted" style="font-size:12px; margin-bottom:18px;">Paid revenue &amp; live orders synced from QR Menu and Manager Desk (demo values).</div>' +
+        '<div class="muted" style="font-size:12px; margin-bottom:18px;">Paid revenue &amp; live orders synced locally (demo values).</div>' +
         '<div class="kpi-grid">' +
           '<div class="card kpi"><div class="muted" style="font-size:11px;">Collected Revenue</div><div class="kpi-val" style="color:var(--orange);">' + window.ChatkaraDemo.fmtINR(rev) + '</div><div class="muted" style="font-size:10px;">Paid orders only</div></div>' +
           '<div class="card kpi"><div class="muted" style="font-size:11px;">Total Orders</div><div class="kpi-val">' + orders.length + '</div><div class="muted" style="font-size:10px;">Today (IST demo)</div></div>' +
@@ -145,15 +200,15 @@
             '<div style="height:6px; border-radius:99px; background:#f0ece3; margin-top:6px; overflow:hidden;"><div style="height:100%; width:' + Math.round((payTotals.UPI_QR/payMax)*100) + '%; background:var(--orange);"></div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="card table-wrap"><div style="padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;"><strong style="font-size:13px;">Recent Orders</strong><a href="manager.html" style="font-size:12px; color:var(--orange); font-weight:600;">Manage in Desk →</a></div>' +
+        '<div class="card table-wrap"><div style="padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;"><strong style="font-size:13px;">Recent Orders</strong><a href="m-desk-7k9p.html" style="font-size:12px; color:var(--orange); font-weight:600;">Manage in Desk →</a></div>' +
         '<table><thead><tr><th>Order</th><th>Table</th><th>Guest</th><th>Amount</th><th>Payment</th><th>Status</th><th>Time (IST)</th></tr></thead><tbody>' +
         orders.map(function (o) {
           return '<tr><td style="font-family:monospace; font-weight:700;">' + o.orderNumber + '</td><td>T' + o.table + '</td><td>' + o.customer + '</td><td><strong>' + window.ChatkaraDemo.fmtINR(o.total) + '</strong></td><td>' + window.ChatkaraDemo.statusBadge(o.paymentStatus) + '</td><td>' + window.ChatkaraDemo.statusBadge(o.status) + '</td><td class="muted">' + window.ChatkaraDemo.fmtTimeIST(o.createdAt) + '</td></tr>';
         }).join("") + '</tbody></table></div>';
     }
 
-    window.addEventListener("storage", render);
-    render();
+    window.addEventListener("storage", function () { if (sessionStorage.getItem(SKEY) === "1") render(); });
+    if (sessionStorage.getItem(SKEY) === "1") render();
   </script>
 </body>
 </html>

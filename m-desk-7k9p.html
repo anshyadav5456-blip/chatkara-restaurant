@@ -3,26 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manager Desk — CHATKARA RESTAURANT</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Manager Access — Chatkara</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 95; background: #121213; color: #fff;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lock-card {
+      width: 100%; max-width: 390px; background: #1b1b1d; border: 1px solid rgba(196,154,85,0.35);
+      border-radius: 20px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    .lock-screen.unlocked { display: none; }
+  </style>
 </head>
 <body>
+  <div id="lock" class="lock-screen">
+    <form class="lock-card" onsubmit="unlock(event)">
+      <div class="logo-mark dark" style="width:48px; height:48px; font-size:24px; margin-bottom:16px;">C</div>
+      <div style="font-size:10px; font-weight:700; letter-spacing:0.22em; color:var(--orange); text-transform:uppercase;">Private Staff Portal</div>
+      <h1 style="font-size:26px; margin:6px 0 8px;">Manager Desk</h1>
+      <p style="font-size:12px; color:#b8b2aa; margin:0 0 18px; line-height:1.5;">Enter manager passcode to view orders, menu controls &amp; table QR codes.</p>
+      <input id="pass-input" type="password" class="input" required placeholder="Enter passcode" style="background:#101012; color:#fff; border-color:rgba(255,255,255,0.18); margin-bottom:10px;" />
+      <div id="pass-err" style="font-size:11px; color:#f87171; min-height:16px; margin-bottom:8px;"></div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Unlock Manager Desk</button>
+      <div style="margin-top:14px; font-size:10px; color:#8a857c; text-align:center;">
+        Note: Client-side gate on GitHub Pages demo. Real server auth runs on the main Next.js backend.
+      </div>
+    </form>
+  </div>
+
   <div class="demo-ribbon">
-    Static Manager Desk Demo (synced locally with <a href="qr.html" target="_blank">QR Menu</a> &amp; <a href="owner.html" target="_blank">Owner Dashboard</a>).
+    Private Manager Desk (Static Browser Demo — synced locally with QR Menu in this browser).
   </div>
   <div class="dash-shell">
     <aside class="dash-side">
       <div>
-        <a href="index.html" class="logo" style="padding: 4px 8px 18px;">
+        <div class="logo" style="padding: 4px 8px 18px;">
           <div class="logo-mark dark">C</div>
           <div>
             <div class="logo-title" style="color:#fff;">CHATKARA</div>
             <div class="logo-sub" style="color:var(--gold);">Manager Desk</div>
           </div>
-        </a>
+        </div>
         <div class="dash-side-nav">
           <button class="dash-nav-btn active" data-tab="orders" onclick="setTab('orders')">Orders Desk</button>
           <button class="dash-nav-btn" data-tab="menu" onclick="setTab('menu')">Menu Manager</button>
@@ -31,7 +58,7 @@
       </div>
       <div class="dash-side-foot" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:12px; display:flex; flex-direction:column; gap:8px;">
         <a href="qr.html" target="_blank" class="btn btn-sm" style="background:rgba(255,255,255,0.08); color:#fff;">Open QR Menu ↗</a>
-        <a href="owner.html" class="btn btn-sm" style="background:rgba(196,154,85,0.18); color:#e8d5b0;">Switch to Owner →</a>
+        <button class="btn btn-sm" style="background:rgba(220,38,38,0.18); color:#fca5a5;" onclick="lockNow()">Lock Panel</button>
       </div>
     </aside>
 
@@ -44,6 +71,7 @@
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="badge badge-orange">Manager</span>
           <button class="btn btn-sm btn-outline" onclick="resetDemo()">Reset Demo</button>
+          <button class="btn btn-sm btn-dark" onclick="lockNow()">Lock</button>
         </div>
       </div>
       <div class="dash-body" id="body"></div>
@@ -53,6 +81,36 @@
   <script src="assets/data.js"></script>
   <script src="assets/store.js"></script>
   <script>
+    var HASH = "dd255c2053c4dfb3fa704699ab45ee3feb592b8988484a90a04c224b8350bf55";
+    var SKEY = "chk_mgr_unlocked";
+
+    async function sha256(str) {
+      var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+    async function unlock(e) {
+      e.preventDefault();
+      var val = document.getElementById("pass-input").value;
+      var h = await sha256(val);
+      if (h === HASH) {
+        sessionStorage.setItem(SKEY, "1");
+        document.getElementById("lock").classList.add("unlocked");
+        document.getElementById("pass-err").textContent = "";
+        render();
+      } else {
+        document.getElementById("pass-err").textContent = "Incorrect passcode.";
+      }
+    }
+    function lockNow() {
+      sessionStorage.removeItem(SKEY);
+      document.getElementById("pass-input").value = "";
+      document.getElementById("body").innerHTML = "";
+      document.getElementById("lock").classList.remove("unlocked");
+    }
+    if (sessionStorage.getItem(SKEY) === "1") {
+      document.getElementById("lock").classList.add("unlocked");
+    }
+
     var tab = "orders";
     var waiter = "Rahul";
     var nextMap = {
@@ -71,13 +129,7 @@
       });
       render();
     }
-
-    function resetDemo() {
-      window.ChatkaraDemo.reset();
-      window.ChatkaraDemo.toast("Demo data reset to defaults");
-      render();
-    }
-
+    function resetDemo() { window.ChatkaraDemo.reset(); window.ChatkaraDemo.toast("Demo data reset"); render(); }
     function advanceOrder(id, nextStatus) {
       var st = window.ChatkaraDemo.load();
       var o = st.orders.find(function (x) { return x.id === id; });
@@ -88,7 +140,6 @@
       window.ChatkaraDemo.toast(o.orderNumber + " → " + nextStatus);
       render();
     }
-
     function markPaid(id) {
       var st = window.ChatkaraDemo.load();
       var o = st.orders.find(function (x) { return x.id === id; });
@@ -98,7 +149,6 @@
       window.ChatkaraDemo.toast("Payment confirmed for " + o.orderNumber);
       render();
     }
-
     function toggleSoldOut(itemId) {
       var st = window.ChatkaraDemo.load();
       var it = st.menu.find(function (x) { return x.id === itemId; });
@@ -108,7 +158,6 @@
       window.ChatkaraDemo.toast(it.name + " marked " + (it.is_sold_out ? "Sold Out" : "Available"));
       render();
     }
-
     function editPrice(itemId) {
       var st = window.ChatkaraDemo.load();
       var it = st.menu.find(function (x) { return x.id === itemId; });
@@ -152,7 +201,7 @@
       } else if (tab === "menu") {
         el.innerHTML =
           '<h1 style="margin:0 0 6px; font-size:28px;">Menu Manager</h1>' +
-          '<div class="muted" style="font-size:12px; margin-bottom:16px;">Changes save instantly and reflect on <a href="qr.html" target="_blank" style="color:var(--orange); text-decoration:underline;">QR Menu</a> in this browser.</div>' +
+          '<div class="muted" style="font-size:12px; margin-bottom:16px;">Changes reflect instantly on <a href="qr.html" target="_blank" style="color:var(--orange); text-decoration:underline;">QR Menu</a> in this browser.</div>' +
           '<div class="card table-wrap"><table><thead><tr><th>Dish</th><th>Price</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
           st.menu.map(function (it) {
             var out = it.is_sold_out === 1;
@@ -184,8 +233,8 @@
       }
     }
 
-    window.addEventListener("storage", render);
-    render();
+    window.addEventListener("storage", function () { if (sessionStorage.getItem(SKEY) === "1") render(); });
+    if (sessionStorage.getItem(SKEY) === "1") render();
   </script>
 </body>
 </html>

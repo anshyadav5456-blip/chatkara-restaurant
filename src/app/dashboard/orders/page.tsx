@@ -46,8 +46,24 @@ function getNextAction(status: string): { next: string; label: string; variant: 
   }
 }
 
+interface TodaySummary {
+  kpis: {
+    todayRevenue: number;
+    todayOrders: number;
+    totalSales: number;
+    avgOrderValue: number;
+    pendingPaymentsCount: number;
+    pendingPaymentsAmount: number;
+  };
+  charts: {
+    tablePerformance: { table_number: string; label: string; orders: number; revenue: number }[];
+    paymentBreakdown: { method: string; amount: number; count: number }[];
+  };
+}
+
 export default function OrdersDeskPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [todaySummary, setTodaySummary] = useState<TodaySummary | null>(null);
   const [search, setSearch] = useState("");
   const [viewTab, setViewTab] = useState<"ACTIVE" | "ALL">("ACTIVE");
   const [status, setStatus] = useState("ALL");
@@ -61,10 +77,16 @@ export default function OrdersDeskPage() {
     const effectiveStatus = viewTab === "ACTIVE" && status === "ALL" ? ACTIVE_STATUSES : status;
     const qs = new URLSearchParams({ status: effectiveStatus, type, limit: "100" });
     if (search.trim()) qs.set("search", search.trim());
-    const r = await fetch(`/api/orders?${qs.toString()}`);
+    const [r, dashRes] = await Promise.all([
+      fetch(`/api/orders?${qs.toString()}`),
+      fetch("/api/dashboard?preset=today"),
+    ]);
     if (r.ok) {
       const d = await r.json();
       setOrders(d.orders || []);
+    }
+    if (dashRes.ok) {
+      setTodaySummary(await dashRes.json());
     }
     setLoading(false);
   };
@@ -147,6 +169,71 @@ export default function OrdersDeskPage() {
           </div>
         }
       />
+
+      {/* Today's Overall Sale Summary + Table-Wise Breakdown */}
+      {todaySummary && (
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Card className="p-4">
+              <div className="text-[11px] font-medium text-[#6B665D]">Today&apos;s Overall Sale (IST)</div>
+              <div className="mt-1 text-xl font-bold text-[#171717]">
+                {formatINR(todaySummary.kpis.totalSales + todaySummary.kpis.pendingPaymentsAmount)}
+              </div>
+              <div className="text-[11px] text-[#8A857C]">{todaySummary.kpis.todayOrders} orders today</div>
+            </Card>
+            <Card className="p-4">
+              <div className="text-[11px] font-medium text-[#6B665D]">Collected Today (Paid)</div>
+              <div className="mt-1 text-xl font-bold text-emerald-700">{formatINR(todaySummary.kpis.todayRevenue)}</div>
+              <div className="text-[11px] text-[#8A857C]">
+                {todaySummary.charts.paymentBreakdown.map((p) => `${labelize(p.method)} ${formatINR(p.amount)}`).join(" • ") || "No paid orders yet"}
+              </div>
+            </Card>
+            <Card className="p-4">
+              <div className="text-[11px] font-medium text-[#6B665D]">Pending Counter Bills</div>
+              <div className="mt-1 text-xl font-bold text-amber-700">{formatINR(todaySummary.kpis.pendingPaymentsAmount)}</div>
+              <div className="text-[11px] text-[#8A857C]">{todaySummary.kpis.pendingPaymentsCount} unpaid</div>
+            </Card>
+            <Card className="p-4">
+              <div className="text-[11px] font-medium text-[#6B665D]">Avg. Order Value</div>
+              <div className="mt-1 text-xl font-bold text-[#E87932]">{formatINR(todaySummary.kpis.avgOrderValue)}</div>
+              <div className="text-[11px] text-[#8A857C]">Today&apos;s paid average</div>
+            </Card>
+          </div>
+
+          <Card className="overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#EAEAEA] px-4 py-2.5">
+              <span className="text-xs font-semibold text-[#171717]">Today&apos;s Sale — Table-Wise Breakdown</span>
+              <Badge tone="gold">Today Overall</Badge>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF9F5] text-[10px] uppercase tracking-wider text-[#6B665D]">
+                  <tr>
+                    <th className="px-4 py-2">Table</th>
+                    <th className="px-4 py-2">Orders</th>
+                    <th className="px-4 py-2 text-right">Collected Revenue</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F1EB]">
+                  {todaySummary.charts.tablePerformance.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-4 text-center text-[#6B665D]">No table sales recorded today yet.</td>
+                    </tr>
+                  ) : (
+                    todaySummary.charts.tablePerformance.map((tp) => (
+                      <tr key={tp.table_number} className="hover:bg-[#FAF9F5]">
+                        <td className="px-4 py-2"><Badge tone="dark" className="font-mono">T{tp.table_number}</Badge> <span className="ml-1 text-[#525252]">{tp.label}</span></td>
+                        <td className="px-4 py-2 font-medium">{tp.orders}</td>
+                        <td className="px-4 py-2 text-right font-semibold text-emerald-700">{formatINR(tp.revenue)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {/* Tabs + Filters */}
       <Card className="p-4 flex flex-wrap items-center gap-3">

@@ -152,12 +152,22 @@ export default function SettingsPage() {
               </div>
             </div>
             {form.upiQrImageUrl && (
-              <div className="flex items-center gap-3 rounded-xl border border-[#EAEAEA] bg-white p-3">
-                <img src={form.upiQrImageUrl} alt="Configured UPI Payment QR" className="h-20 w-20 rounded-lg object-contain border border-[#EAEAEA]" />
-                <div className="text-xs text-[#525252]">
-                  <div className="font-semibold">Active Payment QR Preview</div>
-                  <div className="text-[11px] text-[#8A857C]">UPI ID: {form.upiId}</div>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#EAEAEA] bg-white p-3">
+                <div className="flex items-center gap-3">
+                  <img src={form.upiQrImageUrl} alt="Configured UPI Payment QR" className="h-20 w-20 rounded-lg object-contain border border-[#EAEAEA]" />
+                  <div className="text-xs text-[#525252]">
+                    <div className="font-semibold">Active Payment QR Preview</div>
+                    <div className="text-[11px] text-[#8A857C]">UPI ID: {form.upiId}</div>
+                  </div>
                 </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setForm((f) => ({ ...f, upiQrImageUrl: "" }))}
+                >
+                  Remove QR
+                </Button>
               </div>
             )}
             <div>

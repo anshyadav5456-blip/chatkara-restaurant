@@ -7,8 +7,14 @@ import { toast } from "sonner";
 import {
   LayoutDashboard,
   ReceiptText,
+  ChefHat,
+  CreditCard,
   Grid2X2,
   UtensilsCrossed,
+  BarChart3,
+  Users,
+  Bell,
+  GitBranch,
   Settings,
   LogOut,
   Menu,
@@ -27,23 +33,25 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["OWNER"] },
-  { href: "/dashboard/orders", label: "Orders", icon: ReceiptText, roles: ["OWNER", "MANAGER"] },
-  { href: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed, roles: ["OWNER", "MANAGER"] },
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["OWNER", "MANAGER"] },
+  { href: "/dashboard/orders", label: "Orders Desk", icon: ReceiptText, roles: ["OWNER", "MANAGER", "CASHIER"] },
+  { href: "/dashboard/kds", label: "Kitchen Display", icon: ChefHat, roles: ["OWNER", "MANAGER", "KITCHEN"] },
+  { href: "/dashboard/pos", label: "Cashier / POS", icon: CreditCard, roles: ["OWNER", "MANAGER", "CASHIER"] },
+  { href: "/dashboard/menu", label: "Menu Editor", icon: UtensilsCrossed, roles: ["OWNER", "MANAGER"] },
   { href: "/dashboard/tables", label: "Tables & QR", icon: Grid2X2, roles: ["OWNER", "MANAGER"] },
+  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, roles: ["OWNER", "MANAGER"] },
+  { href: "/dashboard/staff", label: "Staff & Shifts", icon: Users, roles: ["OWNER", "MANAGER"] },
+  { href: "/dashboard/branches", label: "Branches", icon: GitBranch, roles: ["OWNER"] },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell, roles: ["OWNER", "MANAGER", "KITCHEN", "CASHIER"] },
   { href: "/dashboard/settings", label: "Settings & UPI QR", icon: Settings, roles: ["OWNER"] },
 ];
 
 function isRouteAllowedForRole(pathname: string, role: Role): boolean {
-  if (pathname === "/dashboard") return role === "OWNER";
-  if (pathname.startsWith("/dashboard/settings")) return role === "OWNER";
-  if (
-    pathname.startsWith("/dashboard/orders") ||
-    pathname.startsWith("/dashboard/menu") ||
-    pathname.startsWith("/dashboard/tables")
-  ) {
-    return role === "OWNER" || role === "MANAGER";
-  }
+  if (role === "SUPER_ADMIN") return false;
+  if (role === "OWNER") return pathname.startsWith("/dashboard");
+  if (role === "MANAGER") return pathname.startsWith("/dashboard") && !pathname.startsWith("/dashboard/settings") && !pathname.startsWith("/dashboard/branches");
+  if (role === "KITCHEN") return pathname.startsWith("/dashboard/kds") || pathname.startsWith("/dashboard/notifications");
+  if (role === "CASHIER") return pathname.startsWith("/dashboard/pos") || pathname.startsWith("/dashboard/orders") || pathname.startsWith("/dashboard/notifications");
   return false;
 }
 
@@ -116,7 +124,15 @@ export function DashboardShell({
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push(user.role === "OWNER" ? "/owner/login" : "/manager/login");
+    const target =
+      user.role === "OWNER"
+        ? "/owner/login"
+        : user.role === "MANAGER"
+        ? "/manager/login"
+        : user.role === "KITCHEN"
+        ? "/kitchen/login"
+        : "/login";
+    router.push(target);
     router.refresh();
   };
 

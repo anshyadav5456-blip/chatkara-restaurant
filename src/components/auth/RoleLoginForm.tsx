@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Lock, ArrowRight, Sparkles, KeyRound, QrCode, ShieldCheck, ClipboardList } from "lucide-react";
+import { Lock, ArrowRight, Sparkles, KeyRound, QrCode, ShieldCheck, ClipboardList, ChefHat, Shield } from "lucide-react";
 import { BrandLogo, Button, Input, Label, Badge, Modal } from "@/components/ui/primitives";
 
 const PORTAL_CONFIG = {
@@ -12,9 +12,9 @@ const PORTAL_CONFIG = {
     role: "OWNER" as const,
     kicker: "Owner Portal",
     title: "Owner Sign In",
-    subtitle: "Full visibility across revenue analytics, orders, menu, table QRs, opening hours & UPI payment QR.",
+    subtitle: "Full visibility across revenue analytics, orders, menu, table QRs, staff, tax & UPI payment QR.",
     sideHeadline: "Complete business clarity in real time.",
-    sideBody: "Track today's IST revenue, historical reports, live QR orders, menu pricing, and payment QR configuration — even if you sign in mid-day.",
+    sideBody: "Track today's IST revenue, yesterday, weekly & monthly reports, live orders, menu pricing, and payment QR configuration.",
     placeholderEmail: "owner@chatkara.in",
     demoEmail: "owner@chatkara.in",
     demoPass: "Owner@1234",
@@ -30,23 +30,59 @@ const PORTAL_CONFIG = {
     role: "MANAGER" as const,
     kicker: "Manager Portal",
     title: "Manager Sign In",
-    subtitle: "Run daily floor operations — manage incoming QR orders, confirm payments, edit menu & control tables.",
+    subtitle: "Run daily floor operations — accept/reject orders, manage menu & tables, confirm payments & oversee kitchen.",
     sideHeadline: "Orders, menu & tables in one simple desk.",
-    sideBody: "Customer QR orders keep arriving 24/7. Accept, prepare, mark ready, hand off to tables, confirm counter payments, and update menu availability seamlessly.",
+    sideBody: "Customer QR orders keep arriving 24/7. Manage live order status, table occupancy, pricing, availability & daily sales.",
     placeholderEmail: "manager@chatkara.in",
     demoEmail: "manager@chatkara.in",
     demoPass: "Manager@1234",
     demoLabel: "Manager Demo Account",
-    otherLabel: "Owner Login",
-    otherHref: "/owner/login",
+    otherLabel: "Kitchen Login",
+    otherHref: "/kitchen/login",
     defaultRedirect: "/dashboard/orders",
     Icon: ClipboardList,
     accentClass: "text-[#E87932]",
     panelBg: "bg-[#1F1A17]",
   },
+  KITCHEN: {
+    role: "KITCHEN" as const,
+    kicker: "Kitchen Display System",
+    title: "Kitchen Staff Sign In",
+    subtitle: "Tablet-ready kitchen screen with live sound alerts, timers, item prep tracking & ready handoff.",
+    sideHeadline: "Fast, focused kitchen coordination.",
+    sideBody: "Only verified/confirmed orders appear here. Mark dishes Preparing and Ready for Pickup with instant customer sync.",
+    placeholderEmail: "kitchen@chatkara.in",
+    demoEmail: "kitchen@chatkara.in",
+    demoPass: "Kitchen@1234",
+    demoLabel: "Kitchen Demo Account",
+    otherLabel: "Manager Login",
+    otherHref: "/manager/login",
+    defaultRedirect: "/dashboard/kds",
+    Icon: ChefHat,
+    accentClass: "text-emerald-400",
+    panelBg: "bg-[#101815]",
+  },
+  SUPER_ADMIN: {
+    role: "SUPER_ADMIN" as const,
+    kicker: "VELTRX Platform Console",
+    title: "Super Admin Sign In",
+    subtitle: "Internal VELTRX platform console for tenant onboarding, plans, billing, health & support logs.",
+    sideHeadline: "Multi-tenant SaaS operations, isolated & audited.",
+    sideBody: "Strictly authorized server-side RBAC. Tenant customer PII stays isolated inside each restaurant account.",
+    placeholderEmail: "admin@chatkara-saas.io",
+    demoEmail: "admin@chatkara-saas.io",
+    demoPass: "Admin@1234",
+    demoLabel: "VELTRX Admin Demo Account",
+    otherLabel: "Owner Login",
+    otherHref: "/owner/login",
+    defaultRedirect: "/super-admin",
+    Icon: Shield,
+    accentClass: "text-[#C49A55]",
+    panelBg: "bg-[#0D0D10]",
+  },
 };
 
-export function RoleLoginForm({ portal }: { portal: "OWNER" | "MANAGER" }) {
+export function RoleLoginForm({ portal }: { portal: "OWNER" | "MANAGER" | "KITCHEN" | "SUPER_ADMIN" }) {
   const cfg = PORTAL_CONFIG[portal];
   const Icon = cfg.Icon;
   const router = useRouter();

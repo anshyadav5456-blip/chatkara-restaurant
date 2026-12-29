@@ -77,8 +77,16 @@ export function createOrderAtomic(db: Database.Database, params: CreateOrderPara
         packaging_fee: number;
         loyalty_point_value: number;
         min_redeem_points: number;
+        require_online_prepayment?: number;
+        allow_pay_at_counter?: number;
       }
     | undefined;
+
+  const requireOnlinePrepayment = settings?.require_online_prepayment !== 0;
+  const allowPayAtCounter = settings?.allow_pay_at_counter !== 0;
+  if (params.source !== "POS" && params.paymentMethod === "PAY_AT_COUNTER" && !allowPayAtCounter) {
+    throw new Error("Pay at Counter is disabled for this restaurant. Please complete online payment to confirm your order.");
+  }
 
   const taxRate = settings?.tax_rate_percent ?? 5.0;
   const serviceRate = settings?.service_charge_percent ?? 0.0;
@@ -272,6 +280,12 @@ export function createOrderAtomic(db: Database.Database, params: CreateOrderPara
 
   const nowIso = new Date().toISOString();
   const initialPaymentStatus = "PENDING"; // Never auto-mark online payments as paid before verification!
+  const isOnlinePaymentMethod = ["RAZORPAY_ONLINE", "UPI_QR", "UPI", "CARD", "RAZORPAY_DEMO"].includes(params.paymentMethod);
+  const initialStatus: OrderStatus =
+    params.source !== "POS" && requireOnlinePrepayment && isOnlinePaymentMethod
+      ? "AWAITING_PAYMENT"
+      : "NEW";
+
   db.prepare(
     `INSERT INTO orders (
       id, order_number, tracking_token, idempotency_key, restaurant_id, branch_id, table_id,
@@ -279,7 +293,7 @@ export function createOrderAtomic(db: Database.Database, params: CreateOrderPara
       order_type, status, priority, subtotal, discount_amount, discount_reason,
       tax_rate_percent, tax_amount, service_charge, packaging_fee, delivery_fee, total_amount, cogs_amount,
       payment_method, payment_status, notes, loyalty_points_redeemed, source, is_demo, created_by, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW', 'NORMAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NORMAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     orderId,
     orderNumber,
@@ -295,6 +309,7 @@ export function createOrderAtomic(db: Database.Database, params: CreateOrderPara
     params.deliveryAddress?.trim() || null,
     params.deliveryInstructions?.trim() || null,
     params.orderType,
+    initialStatus,
     subtotal,
     discountAmount,
     discountReason,
@@ -370,40 +385,54 @@ export function createOrderAtomic(db: Database.Database, params: CreateOrderPara
     );
   }
 
-  // Update table status
-  if (tableRow) {
-    db.prepare(`UPDATE restaurant_tables SET status = 'ORDER_PENDING', updated_at = datetime('now') WHERE id = ?`).run(
-      tableRow.id
-    );
-    emitRealtimeEvent({
-      type: "table.updated",
+  // Only occupy table & notify Kitchen/Manager immediately when order is confirmed (NOT AWAITING_PAYMENT)
+  if (initialStatus === "NEW") {
+    if (tableRow) {
+      db.prepare(`UPDATE restaurant_tables SET status = 'ORDER_PENDING', updated_at = datetime('now') WHERE id = ?`).run(
+        tableRow.id
+      );
+      emitRealtimeEvent({
+        type: "table.updated",
+        restaurantId: params.restaurantId,
+        branchId: params.branchId,
+        payload: { tableId: tableRow.id, status: "ORDER_PENDING" },
+      });
+    }
+
+    createNotification(db, {
       restaurantId: params.restaurantId,
       branchId: params.branchId,
-      payload: { tableId: tableRow.id, status: "ORDER_PENDING" },
+      targetRole: "KITCHEN",
+      category: "ORDER",
+      title: `New Order ${orderNumber}`,
+      message: `${params.orderType.replace("_", " ")}${tableRow ? ` • Table ${tableRow.table_number}` : ""} • ${resolvedItems.length} item(s)`,
+      severity: "INFO",
+      linkUrl: "/dashboard/kds",
+    });
+
+    emitRealtimeEvent({
+      type: "order.created",
+      restaurantId: params.restaurantId,
+      branchId: params.branchId,
+      orderNumber,
+      trackingToken,
+      payload: { id: orderId, orderNumber, status: "NEW", orderType: params.orderType, totalAmount, tableNumber: tableRow?.table_number ?? null },
     });
   }
 
   db.prepare(
     `INSERT INTO order_events (id, order_id, restaurant_id, event_type, message, actor_name)
-     VALUES (?, ?, ?, 'ORDER_PLACED', ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?)`
   ).run(
     generateId("oe"),
     orderId,
     params.restaurantId,
-    `Order ${orderNumber} placed (${params.orderType}${tableRow ? ` • Table ${tableRow.table_number}` : ""}).`,
+    initialStatus === "AWAITING_PAYMENT" ? "AWAITING_PAYMENT" : "ORDER_PLACED",
+    initialStatus === "AWAITING_PAYMENT"
+      ? `Order ${orderNumber} created — awaiting verified online payment before kitchen confirmation.`
+      : `Order ${orderNumber} placed (${params.orderType}${tableRow ? ` • Table ${tableRow.table_number}` : ""}).`,
     params.actorName || params.customerName || "Customer"
   );
-
-  createNotification(db, {
-    restaurantId: params.restaurantId,
-    branchId: params.branchId,
-    targetRole: "KITCHEN",
-    category: "ORDER",
-    title: `New Order ${orderNumber}`,
-    message: `${params.orderType.replace("_", " ")}${tableRow ? ` • Table ${tableRow.table_number}` : ""} • ${resolvedItems.length} item(s)`,
-    severity: "INFO",
-    linkUrl: "/dashboard/kds",
-  });
 
   writeAuditLog(db, {
     restaurantId: params.restaurantId,
@@ -412,16 +441,7 @@ export function createOrderAtomic(db: Database.Database, params: CreateOrderPara
     action: "ORDER_CREATED",
     entityType: "ORDER",
     entityId: orderId,
-    details: { orderNumber, orderType: params.orderType, totalAmount, paymentMethod: params.paymentMethod },
-  });
-
-  emitRealtimeEvent({
-    type: "order.created",
-    restaurantId: params.restaurantId,
-    branchId: params.branchId,
-    orderNumber,
-    trackingToken,
-    payload: { id: orderId, orderNumber, status: "NEW", orderType: params.orderType, totalAmount, tableNumber: tableRow?.table_number ?? null },
+    details: { orderNumber, orderType: params.orderType, totalAmount, paymentMethod: params.paymentMethod, status: initialStatus },
   });
 
   return {
@@ -437,7 +457,7 @@ export function createOrderAtomic(db: Database.Database, params: CreateOrderPara
       packaging_fee: packagingFee,
       delivery_fee: deliveryFee,
       total_amount: totalAmount,
-      status: "NEW",
+      status: initialStatus,
       payment_status: "PENDING",
       payment_method: params.paymentMethod,
       payment_id: paymentId,
@@ -456,6 +476,7 @@ export function transitionOrderStatus(
     priority?: "NORMAL" | "HIGH" | "URGENT";
     waiterName?: string | null;
     cancelReason?: string;
+    rejectReason?: string;
     actorUserId?: string | null;
     actorName: string;
   }
@@ -484,6 +505,11 @@ export function transitionOrderStatus(
 
   if (!order) throw new Error("Order not found");
 
+  // Strict payment-before-confirm guard
+  if (order.status === "AWAITING_PAYMENT" && params.status && params.status !== "CANCELLED" && params.status !== "AWAITING_PAYMENT") {
+    throw new Error(`Order ${order.order_number} payment has not been verified yet. Confirm payment before sending to kitchen.`);
+  }
+
   // Prevent duplicate delivery/collection confirmations
   if (params.status === "COLLECTED" && (order.status === "COLLECTED" || order.status === "SERVED" || order.status === "COMPLETED")) {
     throw new Error(`Order ${order.order_number} was already collected${order.waiter_name ? ` by ${order.waiter_name}` : ""}.`);
@@ -495,6 +521,7 @@ export function transitionOrderStatus(
   const nextStatus = params.status ?? order.status;
   const sets: string[] = [`updated_at = datetime('now')`];
   const vals: unknown[] = [];
+  const effectiveReason = params.rejectReason || params.cancelReason;
 
   if (params.status) {
     sets.push(`status = ?`);
@@ -513,8 +540,8 @@ export function transitionOrderStatus(
       sets.push(`completed_at = COALESCE(completed_at, datetime('now'))`);
     }
     if (nextStatus === "CANCELLED") {
-      sets.push(`cancelled_at = datetime('now')`, `cancel_reason = ?`);
-      vals.push(params.cancelReason || "Cancelled by staff");
+      sets.push(`cancelled_at = datetime('now')`, `cancel_reason = ?`, `reject_reason = ?`);
+      vals.push(effectiveReason || "Cancelled by staff", params.rejectReason || null);
     }
   }
   if (params.priority) {
@@ -535,6 +562,25 @@ export function transitionOrderStatus(
     db.prepare(`UPDATE order_items SET prep_status = 'PREPARING' WHERE order_id = ? AND prep_status = 'PENDING'`).run(order.id);
   }
 
+  // Record normalized kitchen_events trail
+  if (params.status) {
+    db.prepare(
+      `INSERT INTO kitchen_events (id, restaurant_id, branch_id, order_id, event_type, from_status, to_status, note, actor_user_id, actor_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      generateId("ke"),
+      order.restaurant_id,
+      order.branch_id,
+      order.id,
+      params.rejectReason ? "ORDER_REJECTED" : `STATUS_${nextStatus}`,
+      order.status,
+      nextStatus,
+      effectiveReason || (params.waiterName ? `Waiter: ${params.waiterName}` : null),
+      params.actorUserId ?? null,
+      params.actorName
+    );
+  }
+
   // Synchronize table status automatically
   if (order.table_id && params.status) {
     let tableStatus: string | null = null;
@@ -543,7 +589,7 @@ export function transitionOrderStatus(
     if (nextStatus === "SERVED") tableStatus = order.payment_status === "PAID" ? "AVAILABLE" : "BILL_PENDING";
     if (nextStatus === "COMPLETED" || nextStatus === "CANCELLED") {
       const openOthers = db
-        .prepare(`SELECT COUNT(*) AS c FROM orders WHERE table_id = ? AND id != ? AND status NOT IN ('COMPLETED','CANCELLED','SERVED','DELIVERED')`)
+        .prepare(`SELECT COUNT(*) AS c FROM orders WHERE table_id = ? AND id != ? AND status NOT IN ('COMPLETED','CANCELLED','SERVED','DELIVERED','AWAITING_PAYMENT')`)
         .get(order.table_id, order.id) as { c: number };
       if (openOthers.c === 0) tableStatus = "AVAILABLE";
     }
@@ -584,9 +630,9 @@ export function transitionOrderStatus(
     generateId("oe"),
     order.id,
     order.restaurant_id,
-    `STATUS_${nextStatus}`,
+    params.rejectReason ? "ORDER_REJECTED" : `STATUS_${nextStatus}`,
     params.status
-      ? `Order status updated to ${label}${waiterSuffix}${params.cancelReason ? ` (${params.cancelReason})` : ""}.`
+      ? `Order status updated to ${label}${waiterSuffix}${effectiveReason ? ` (${effectiveReason})` : ""}.`
       : params.waiterName !== undefined
       ? `Waiter assigned: ${params.waiterName || "Unassigned"}.`
       : `Priority set to ${params.priority}.`,

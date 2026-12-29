@@ -155,6 +155,9 @@ export default function OwnerDashboardPage() {
               <Download className="h-3.5 w-3.5" />
               Export CSV
             </a>
+            <Button variant="outline" size="sm" className="no-print" onClick={() => window.print()}>
+              Print / PDF
+            </Button>
           </>
         }
       />

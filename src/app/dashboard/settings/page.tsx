@@ -28,6 +28,8 @@ export default function SettingsPage() {
     reservationSlotMinutes: 90,
     maxPartySize: 12,
     demoPaymentsEnabled: true,
+    requireOnlinePrepayment: true,
+    allowPayAtCounter: true,
     upiId: "chatkara.bandra@upi",
     upiQrImageUrl: "",
     paymentQrNote: "Scan with GPay / PhonePe / Paytm. Demo mode — no real debit is made.",
@@ -57,6 +59,8 @@ export default function SettingsPage() {
           reservationSlotMinutes: d.settings.reservation_slot_minutes,
           maxPartySize: d.settings.max_party_size,
           demoPaymentsEnabled: Boolean(d.settings.demo_payments_enabled),
+          requireOnlinePrepayment: d.settings.require_online_prepayment !== 0,
+          allowPayAtCounter: d.settings.allow_pay_at_counter !== 0,
           upiId: d.settings.upi_id || "chatkara.bandra@upi",
           upiQrImageUrl: d.settings.upi_qr_image_url || "",
           paymentQrNote: d.settings.payment_qr_note || "",
@@ -174,6 +178,14 @@ export default function SettingsPage() {
               <Label>Checkout Payment Note</Label>
               <Input value={form.paymentQrNote} onChange={(e) => setForm({ ...form, paymentQrNote: e.target.value })} />
             </div>
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={form.requireOnlinePrepayment} onChange={(e) => setForm({ ...form, requireOnlinePrepayment: e.target.checked })} className="accent-[#E87932]" />
+              <strong>Strict Prepayment:</strong> Hold online/UPI orders in <code>AWAITING_PAYMENT</code> until server-verified (do not notify Kitchen yet)
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={form.allowPayAtCounter} onChange={(e) => setForm({ ...form, allowPayAtCounter: e.target.checked })} className="accent-[#E87932]" />
+              Allow <strong>Pay at Counter</strong> option on Customer QR Menu
+            </label>
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={form.demoPaymentsEnabled} onChange={(e) => setForm({ ...form, demoPaymentsEnabled: e.target.checked })} className="accent-[#E87932]" />
               Enable clearly labeled Demo Payment Mode (when Razorpay live keys are unset)

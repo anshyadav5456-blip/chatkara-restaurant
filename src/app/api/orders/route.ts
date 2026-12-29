@@ -24,6 +24,9 @@ export async function GET(req: NextRequest) {
       where.push("o.branch_id = ?");
       args.push(branchId);
     }
+    if (user.role === "KITCHEN") {
+      where.push("o.status != 'AWAITING_PAYMENT'");
+    }
     if (statusParam && statusParam !== "ALL") {
       const list = statusParam.split(",").map((s) => s.trim()).filter(Boolean);
       if (list.length > 0) {

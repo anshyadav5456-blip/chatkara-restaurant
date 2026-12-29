@@ -289,6 +289,7 @@ export default function OrdersDeskPage() {
           }}
         >
           <option value="ALL">All Statuses</option>
+          <option value="AWAITING_PAYMENT">Awaiting Payment</option>
           <option value="NEW">New</option>
           <option value="ACCEPTED">Accepted</option>
           <option value="PREPARING">Preparing</option>
@@ -369,6 +370,31 @@ export default function OrdersDeskPage() {
                           {action && (
                             <Button size="sm" variant={action.variant} onClick={() => updateStatus(o.id, action.next)}>
                               {action.label}
+                            </Button>
+                          )}
+                          {["AWAITING_PAYMENT", "NEW", "ACCEPTED"].includes(o.status) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-red-600 border-red-200 hover:bg-red-50"
+                              onClick={async () => {
+                                const reason = window.prompt(`Reason to reject/cancel ${o.order_number}:`, "Out of stock / customer request");
+                                if (!reason) return;
+                                const r = await fetch(`/api/orders/${o.id}`, {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ status: "CANCELLED", rejectReason: reason }),
+                                });
+                                if (r.ok) {
+                                  toast.success(`Order ${o.order_number} rejected`);
+                                  load();
+                                } else {
+                                  const d = await r.json();
+                                  toast.error(d.error || "Could not reject order");
+                                }
+                              }}
+                            >
+                              Reject
                             </Button>
                           )}
                           <Button size="sm" variant="ghost" title="Print KOT" onClick={() => printDoc(o, "KOT")}>

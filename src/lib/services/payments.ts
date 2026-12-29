@@ -96,11 +96,12 @@ export function settlePaymentAtomic(
     actorUserId?: string | null;
     actorName?: string;
     idempotencyKey?: string;
+    verifiedByWebhook?: boolean;
   }
 ) {
   const payment = db
     .prepare(
-      `SELECT p.*, o.order_number, o.tracking_token, o.table_id, o.customer_id, o.status AS order_status, o.total_amount
+      `SELECT p.*, o.order_number, o.tracking_token, o.table_id, o.customer_id, o.order_type, o.status AS order_status, o.total_amount
        FROM payments p
        JOIN orders o ON o.id = p.order_id
        WHERE p.id = ? AND p.restaurant_id = ? ${params.branchId ? "AND p.branch_id = ?" : ""}`
@@ -118,6 +119,7 @@ export function settlePaymentAtomic(
         tracking_token: string;
         table_id: string | null;
         customer_id: string | null;
+        order_type: string;
         order_status: string;
         total_amount: number;
       }
@@ -136,7 +138,8 @@ export function settlePaymentAtomic(
     `UPDATE payments
      SET status = 'PAID', method = ?, is_demo_payment = ?, gateway = ?, gateway_payment_id = COALESCE(?, gateway_payment_id),
          gateway_signature = COALESCE(?, gateway_signature), receipt_number = ?, cash_tendered = ?, change_given = ?,
-         collected_by = ?, paid_at = datetime('now'), idempotency_key = COALESCE(?, idempotency_key), updated_at = datetime('now')
+         collected_by = ?, paid_at = datetime('now'), webhook_verified_at = CASE WHEN ? = 1 THEN datetime('now') ELSE webhook_verified_at END,
+         idempotency_key = COALESCE(?, idempotency_key), updated_at = datetime('now')
      WHERE id = ?`
   ).run(
     params.method,
@@ -148,13 +151,61 @@ export function settlePaymentAtomic(
     cashTendered,
     changeGiven,
     params.actorUserId ?? null,
+    params.verifiedByWebhook ? 1 : 0,
     params.idempotencyKey ?? null,
     payment.id
   );
 
+  const wasAwaitingPayment = payment.order_status === "AWAITING_PAYMENT";
+  const promotedStatus = wasAwaitingPayment ? "NEW" : payment.order_status;
+
   db.prepare(
-    `UPDATE orders SET payment_status = 'PAID', payment_method = ?, updated_at = datetime('now') WHERE id = ?`
-  ).run(params.method, payment.order_id);
+    `UPDATE orders SET payment_status = 'PAID', payment_method = ?, status = ?, updated_at = datetime('now') WHERE id = ?`
+  ).run(params.method, promotedStatus, payment.order_id);
+
+  if (wasAwaitingPayment) {
+    if (payment.table_id) {
+      db.prepare(`UPDATE restaurant_tables SET status = 'ORDER_PENDING', updated_at = datetime('now') WHERE id = ?`).run(
+        payment.table_id
+      );
+      emitRealtimeEvent({
+        type: "table.updated",
+        restaurantId: payment.restaurant_id,
+        branchId: payment.branch_id,
+        payload: { tableId: payment.table_id, status: "ORDER_PENDING" },
+      });
+    }
+    db.prepare(
+      `INSERT INTO kitchen_events (id, restaurant_id, branch_id, order_id, event_type, from_status, to_status, note, actor_user_id, actor_name)
+       VALUES (?, ?, ?, ?, 'PAYMENT_VERIFIED_RELEASED', 'AWAITING_PAYMENT', 'NEW', ?, ?, ?)`
+    ).run(
+      generateId("ke"),
+      payment.restaurant_id,
+      payment.branch_id,
+      payment.order_id,
+      `Payment verified via ${params.method}; order released to Kitchen & Manager.`,
+      params.actorUserId ?? null,
+      params.actorName || "Payment System"
+    );
+    createNotification(db, {
+      restaurantId: payment.restaurant_id,
+      branchId: payment.branch_id,
+      targetRole: "KITCHEN",
+      category: "ORDER",
+      title: `Confirmed Order ${payment.order_number}`,
+      message: `Payment verified (₹${payment.amount}). Ready for preparation.`,
+      severity: "INFO",
+      linkUrl: "/dashboard/kds",
+    });
+    emitRealtimeEvent({
+      type: "order.created",
+      restaurantId: payment.restaurant_id,
+      branchId: payment.branch_id,
+      orderNumber: payment.order_number,
+      trackingToken: payment.tracking_token,
+      payload: { id: payment.order_id, orderNumber: payment.order_number, status: "NEW", orderType: payment.order_type, totalAmount: payment.amount },
+    });
+  }
 
   // Record sale transaction ledger
   db.prepare(

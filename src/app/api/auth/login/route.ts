@@ -54,22 +54,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Your account has been deactivated. Contact your manager." }, { status: 403 });
     }
     if (parsed.data.expectedRole && user.role !== parsed.data.expectedRole) {
-      const hint =
-        user.role === "OWNER"
-          ? "This is an Owner account. Please sign in at the Owner Login page."
-          : user.role === "MANAGER"
-          ? "This is a Manager account. Please sign in at the Manager Login page."
-          : `Only ${parsed.data.expectedRole === "OWNER" ? "Owner" : "Manager"} accounts can sign in here.`;
-      return NextResponse.json({ error: hint }, { status: 403 });
-    }
-    if (user.role !== "OWNER" && user.role !== "MANAGER") {
       return NextResponse.json(
-        { error: "This simplified workspace only allows Owner and Manager logins." },
+        { error: `This login portal is strictly for ${parsed.data.expectedRole.replace(/_/g, " ")} accounts.` },
         { status: 403 }
       );
     }
-    if (user.restaurant_status === "SUSPENDED") {
-      return NextResponse.json({ error: "This restaurant account is suspended." }, { status: 403 });
+    if (user.role !== "SUPER_ADMIN" && user.restaurant_status === "SUSPENDED") {
+      return NextResponse.json({ error: "This restaurant account is suspended. Contact VELTRX support." }, { status: 403 });
     }
 
     const { token, expiresAt } = createSessionRecord(user.id, {

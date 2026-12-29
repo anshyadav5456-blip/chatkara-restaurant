@@ -68,6 +68,8 @@ export async function PATCH(req: NextRequest) {
          upi_qr_image_url = COALESCE(?, upi_qr_image_url),
          payment_qr_note = COALESCE(?, payment_qr_note),
          opening_hours = COALESCE(?, opening_hours),
+         require_online_prepayment = COALESCE(?, require_online_prepayment),
+         allow_pay_at_counter = COALESCE(?, allow_pay_at_counter),
          receipt_footer = COALESCE(?, receipt_footer), kds_delayed_threshold_min = ?, sound_alerts_default = ?,
          updated_at = datetime('now')
        WHERE restaurant_id = ?`
@@ -79,6 +81,8 @@ export async function PATCH(req: NextRequest) {
       body.upiQrImageUrl !== undefined ? (body.upiQrImageUrl ? String(body.upiQrImageUrl).trim() : "") : null,
       body.paymentQrNote !== undefined ? String(body.paymentQrNote).trim() : null,
       body.openingHours !== undefined ? String(body.openingHours).trim() : null,
+      body.requireOnlinePrepayment !== undefined ? (body.requireOnlinePrepayment ? 1 : 0) : null,
+      body.allowPayAtCounter !== undefined ? (body.allowPayAtCounter ? 1 : 0) : null,
       d.receiptFooter ?? null, d.kdsDelayedThresholdMin, d.soundAlertsDefault ? 1 : 0,
       user.restaurantId
     );

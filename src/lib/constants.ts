@@ -195,6 +195,7 @@ export const ORDER_TYPES = ["DINE_IN", "TAKEAWAY", "DELIVERY"] as const;
 export type OrderType = (typeof ORDER_TYPES)[number];
 
 export const ORDER_STATUSES = [
+  "AWAITING_PAYMENT",
   "NEW",
   "ACCEPTED",
   "PREPARING",

@@ -70,6 +70,7 @@ export async function PATCH(
         priority: parsed.data.priority,
         waiterName: parsed.data.waiterName,
         cancelReason: parsed.data.cancelReason,
+        rejectReason: parsed.data.rejectReason,
         actorUserId: user.id,
         actorName: user.fullName,
       });
@@ -89,7 +90,7 @@ export async function PATCH(
     return NextResponse.json({ ok: true, ...result });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
-    if (msg.includes("already collected") || msg.includes("already been marked SERVED")) {
+    if (msg.includes("already collected") || msg.includes("already been marked SERVED") || msg.includes("payment has not been verified")) {
       return NextResponse.json({ error: msg }, { status: 409 });
     }
     return handleApiError(err);

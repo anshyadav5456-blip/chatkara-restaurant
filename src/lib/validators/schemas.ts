@@ -13,7 +13,7 @@ import {
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(4),
-  expectedRole: z.enum(["OWNER", "MANAGER"]).optional(),
+  expectedRole: z.enum(ROLES).optional(),
 });
 
 export const registerTenantSchema = z.object({
@@ -62,6 +62,7 @@ export const updateOrderStatusSchema = z.object({
   priority: z.enum(["NORMAL", "HIGH", "URGENT"]).optional(),
   waiterName: z.string().max(80).optional().nullable(),
   cancelReason: z.string().max(300).optional(),
+  rejectReason: z.string().max(300).optional(),
 });
 
 export const settlePaymentSchema = z.object({

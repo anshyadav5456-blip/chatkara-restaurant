@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owner Dashboard — CHATKARA RESTAURANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .kpi { padding: 16px 18px; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .charts-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 920px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .charts-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="demo-ribbon">
+    Static Owner Dashboard Demo (updates live from <a href="qr.html" target="_blank">QR Menu</a> &amp; <a href="manager.html" target="_blank">Manager Desk</a> in your browser).
+  </div>
+  <div class="dash-shell">
+    <aside class="dash-side">
+      <div>
+        <a href="index.html" class="logo" style="padding: 4px 8px 18px;">
+          <div class="logo-mark dark">C</div>
+          <div>
+            <div class="logo-title" style="color:#fff;">CHATKARA</div>
+            <div class="logo-sub" style="color:var(--gold);">Owner Dashboard</div>
+          </div>
+        </a>
+        <div class="dash-side-nav">
+          <button class="dash-nav-btn active" data-tab="overview" onclick="setTab('overview')">Overview</button>
+          <button class="dash-nav-btn" data-tab="settings" onclick="setTab('settings')">Settings &amp; UPI QR</button>
+        </div>
+      </div>
+      <div class="dash-side-foot" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:12px; display:flex; flex-direction:column; gap:8px;">
+        <a href="manager.html" class="btn btn-sm" style="background:rgba(255,255,255,0.08); color:#fff;">Manager Desk →</a>
+        <a href="presentation.html" class="btn btn-sm" style="background:rgba(196,154,85,0.18); color:#e8d5b0;">13-Slide Pitch Deck</a>
+      </div>
+    </aside>
+
+    <div class="dash-main">
+      <div class="dash-head">
+        <div>
+          <strong style="font-size:14px;">Chatkara Restaurant — Owner Overview</strong>
+          <div class="muted" style="font-size:11px;">● Asia/Kolkata (IST) • Demo Data</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="badge badge-dark">Owner</span>
+          <a href="qr.html" target="_blank" class="btn btn-sm btn-primary">QR Menu ↗</a>
+        </div>
+      </div>
+      <div class="dash-body" id="body"></div>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/store.js"></script>
+  <script>
+    var tab = "overview";
+    function setTab(t) {
+      tab = t;
+      document.querySelectorAll(".dash-nav-btn").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.tab === t);
+      });
+      render();
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      var st = window.ChatkaraDemo.load();
+      st.upiId = document.getElementById("upi-id").value.trim() || "chatkara.bandra@upi";
+      st.openingHours = document.getElementById("open-hrs").value.trim() || "10:00 - 23:30";
+      window.ChatkaraDemo.save(st);
+      window.ChatkaraDemo.toast("Settings saved — reflected in QR Menu!");
+    }
+
+    function render() {
+      var st = window.ChatkaraDemo.load();
+      var el = document.getElementById("body");
+
+      if (tab === "settings") {
+        el.innerHTML =
+          '<h1 style="margin:0 0 6px; font-size:28px;">Settings &amp; Separate UPI QR</h1>' +
+          '<div class="muted" style="font-size:12px; margin-bottom:18px;">Table Order QRs open the digital menu; this UPI ID is kept separate for checkout demo payments.</div>' +
+          '<form class="card" style="padding:22px; max-width:540px;" onsubmit="saveSettings(event)">' +
+            '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:6px;">Opening Hours (IST)</label>' +
+            '<input id="open-hrs" class="input" style="margin-bottom:14px;" value="' + st.openingHours + '" />' +
+            '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:6px;">Merchant UPI ID (Demo)</label>' +
+            '<input id="upi-id" class="input" style="margin-bottom:16px;" value="' + st.upiId + '" />' +
+            '<button class="btn btn-primary" type="submit">Save Configuration</button>' +
+          '</form>';
+        return;
+      }
+
+      var orders = st.orders;
+      var paid = orders.filter(function (o) { return o.paymentStatus === "PAID"; });
+      var pendingPay = orders.filter(function (o) { return o.paymentStatus === "PENDING"; });
+      var active = orders.filter(function (o) { return o.status !== "COMPLETED" && o.status !== "CANCELLED"; });
+      var done = orders.filter(function (o) { return o.status === "COMPLETED" || o.status === "SERVED"; });
+      var rev = paid.reduce(function (s, o) { return s + o.total; }, 0);
+      var pendAmt = pendingPay.reduce(function (s, o) { return s + o.total; }, 0);
+      var aov = paid.length ? Math.round(rev / paid.length) : 0;
+
+      // Best sellers
+      var counts = {};
+      orders.forEach(function (o) {
+        o.items.forEach(function (i) {
+          counts[i.name] = counts[i.name] || { qty: 0, amt: 0 };
+          counts[i.name].qty += i.qty;
+          counts[i.name].amt += i.qty * i.price;
+        });
+      });
+      var topDishes = Object.keys(counts).map(function (k) { return { name: k, qty: counts[k].qty, amt: counts[k].amt }; }).sort(function (a, b) { return b.amt - a.amt; }).slice(0, 5);
+
+      var bars = [26, 44, 38, 60, 52, 74, 65, 88, 70, 84];
+      var payTotals = { UPI_QR: 0, PAY_AT_COUNTER: 0, CASH: 0 };
+      paid.forEach(function (o) { payTotals[o.paymentMethod] = (payTotals[o.paymentMethod] || 0) + o.total; });
+      var payMax = Math.max(1, payTotals.UPI_QR, payTotals.PAY_AT_COUNTER, payTotals.CASH);
+
+      el.innerHTML =
+        '<h1 style="margin:0 0 4px; font-size:28px;">Owner Overview</h1>' +
+        '<div class="muted" style="font-size:12px; margin-bottom:18px;">Paid revenue &amp; live orders synced from QR Menu and Manager Desk (demo values).</div>' +
+        '<div class="kpi-grid">' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Collected Revenue</div><div class="kpi-val" style="color:var(--orange);">' + window.ChatkaraDemo.fmtINR(rev) + '</div><div class="muted" style="font-size:10px;">Paid orders only</div></div>' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Total Orders</div><div class="kpi-val">' + orders.length + '</div><div class="muted" style="font-size:10px;">Today (IST demo)</div></div>' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Active / Pending</div><div class="kpi-val" style="color:var(--amber);">' + active.length + '</div><div class="muted" style="font-size:10px;">In progress</div></div>' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Avg. Order Value</div><div class="kpi-val">' + window.ChatkaraDemo.fmtINR(aov) + '</div><div class="muted" style="font-size:10px;">' + done.length + ' completed • ' + window.ChatkaraDemo.fmtINR(pendAmt) + ' unpaid</div></div>' +
+        '</div>' +
+        '<div class="charts-row">' +
+          '<div class="card" style="padding:18px;">' +
+            '<div style="display:flex; justify-content:space-between; margin-bottom:14px;"><strong style="font-size:13px;">Hourly Sales Trend (Illustrative)</strong><span class="badge badge-gold">DEMO</span></div>' +
+            '<div style="display:flex; align-items:flex-end; gap:10px; height:140px;">' +
+              bars.map(function (h, i) { return '<div style="flex:1; height:' + h + '%; border-radius:6px 6px 2px 2px; background:' + (i%3===1?"var(--charcoal)":"var(--orange)") + ';"></div>'; }).join("") +
+            '</div>' +
+          '</div>' +
+          '<div class="card" style="padding:18px;">' +
+            '<strong style="font-size:13px; display:block; margin-bottom:14px;">Best-Selling Dishes</strong>' +
+            topDishes.map(function (d, i) {
+              return '<div style="display:flex; justify-content:space-between; font-size:12px; padding:7px 0; border-bottom:1px solid #f3f1eb;"><span><strong style="color:var(--gold);">' + (i+1) + '.</strong> ' + d.name + ' <span class="muted">(' + d.qty + ')</span></span><strong>' + window.ChatkaraDemo.fmtINR(d.amt) + '</strong></div>';
+            }).join("") +
+            '<div style="margin-top:12px; font-size:11px; color:var(--muted);">Paid Breakdown — UPI: ' + window.ChatkaraDemo.fmtINR(payTotals.UPI_QR) + ' • Cash: ' + window.ChatkaraDemo.fmtINR(payTotals.CASH) + '</div>' +
+            '<div style="height:6px; border-radius:99px; background:#f0ece3; margin-top:6px; overflow:hidden;"><div style="height:100%; width:' + Math.round((payTotals.UPI_QR/payMax)*100) + '%; background:var(--orange);"></div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card table-wrap"><div style="padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;"><strong style="font-size:13px;">Recent Orders</strong><a href="manager.html" style="font-size:12px; color:var(--orange); font-weight:600;">Manage in Desk →</a></div>' +
+        '<table><thead><tr><th>Order</th><th>Table</th><th>Guest</th><th>Amount</th><th>Payment</th><th>Status</th><th>Time (IST)</th></tr></thead><tbody>' +
+        orders.map(function (o) {
+          return '<tr><td style="font-family:monospace; font-weight:700;">' + o.orderNumber + '</td><td>T' + o.table + '</td><td>' + o.customer + '</td><td><strong>' + window.ChatkaraDemo.fmtINR(o.total) + '</strong></td><td>' + window.ChatkaraDemo.statusBadge(o.paymentStatus) + '</td><td>' + window.ChatkaraDemo.statusBadge(o.status) + '</td><td class="muted">' + window.ChatkaraDemo.fmtTimeIST(o.createdAt) + '</td></tr>';
+        }).join("") + '</tbody></table></div>';
+    }
+
+    window.addEventListener("storage", render);
+    render();
+  </script>
+</body>
+</html>

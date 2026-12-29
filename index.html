@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHATKARA RESTAURANT — Powered by VELTRX | Live Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 38px; align-items: center; padding: 52px 0 38px; }
+    .hero-card { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 10px; box-shadow: 0 20px 55px rgba(0,0,0,0.08); }
+    .hero-card img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 14px; }
+    .portal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding: 14px 0 54px; }
+    .portal-card { display: flex; flex-direction: column; justify-content: space-between; border-radius: 18px; padding: 22px; border: 1px solid var(--border); transition: transform .18s ease, box-shadow .18s ease; }
+    .portal-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(0,0,0,0.09); }
+    .dishes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .dish-card { background: #faf9f5; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .dish-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+    .video-wrap { background: var(--charcoal); border-radius: 22px; padding: 28px; color: #fff; border: 1px solid rgba(196,154,85,0.3); }
+    .video-wrap video { width: 100%; border-radius: 14px; background: #000; max-height: 540px; }
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; padding: 30px 0; }
+      .portal-grid { grid-template-columns: repeat(2, 1fr); }
+      .dishes-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 580px) {
+      .portal-grid, .dishes-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-ribbon">
+    Interactive GitHub Pages Demo (browser-local sync across tabs) • Full-stack Next.js + SQLite/Supabase source:
+    <a href="https://github.com/anshyadav5456-blip/chatkara-restaurant" target="_blank" rel="noopener">GitHub Repo ↗</a>
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-mark">C</div>
+        <div>
+          <div class="logo-title">CHATKARA</div>
+          <div class="logo-sub">Powered by VELTRX</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="qr.html" class="btn btn-sm btn-outline hide-sm">QR Menu</a>
+        <a href="presentation.html" class="btn btn-sm btn-outline">Pitch Deck</a>
+        <a href="manager.html" class="btn btn-sm btn-outline hide-sm">Manager</a>
+        <a href="owner.html" class="btn btn-sm btn-dark">Owner</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero">
+      <div>
+        <span class="badge badge-gold">Modern Indian Hospitality • Interactive Demo</span>
+        <h1 style="font-size: clamp(34px, 4.6vw, 54px); line-height: 1.07; margin: 16px 0;">
+          One Owner. One Manager. Effortless <span style="color:var(--orange)">QR Ordering.</span>
+        </h1>
+        <p class="muted" style="font-size:15px; line-height:1.6; max-width:520px; margin:0 0 26px;">
+          Explore <strong>Chatkara Restaurant</strong> live — scan the interactive Table 03 QR menu, place a demo order, watch it appear instantly in the Manager Desk &amp; Owner Dashboard, and view our 13-slide pitch deck &amp; 75s commercial.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <a href="qr.html" class="btn btn-lg btn-primary">Open Table 03 QR Menu →</a>
+          <a href="presentation.html" class="btn btn-lg btn-dark">13-Slide Presentation</a>
+        </div>
+      </div>
+      <div class="hero-card">
+        <img src="images/hero-chatkara.jpg" alt="Chatkara modern Indian dining spread" />
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 10px 4px; font-size:12px;">
+          <span><strong style="color:var(--emerald)">●</strong> Live browser-synced demo ready</span>
+          <span style="color:#8a6d3b; font-weight:600;">Asia/Kolkata (IST)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="container">
+      <div class="portal-grid">
+        <a href="owner.html" class="portal-card" style="background:var(--charcoal); color:#fff; border-color:var(--charcoal);">
+          <div>
+            <span class="badge" style="background:rgba(196,154,85,0.18); color:#e8d5b0;">01 • OWNER</span>
+            <h2 style="margin:14px 0 8px; font-size:22px;">Owner Dashboard</h2>
+            <p style="font-size:12px; color:#d4d0c8; line-height:1.55; margin:0;">Live KPIs, hourly sales chart, payment breakdown, top dishes &amp; UPI QR configuration.</p>
+          </div>
+          <div style="margin-top:20px; font-size:12px; font-weight:700; color:var(--gold);">Open Owner View →</div>
+        </a>
+
+        <a href="manager.html" class="portal-card" style="background:#fff;">
+          <div>
+            <span class="badge badge-orange">02 • MANAGER</span>
+            <h2 style="margin:14px 0 8px; font-size:22px;">Manager Desk</h2>
+            <p class="muted" style="font-size:12px; line-height:1.55; margin:0;">Manage orders (Accept → Ready → Collected → Served &amp; Mark Paid), toggle sold-out &amp; Table QRs.</p>
+          </div>
+          <div style="margin-top:20px; font-size:12px; font-weight:700; color:var(--orange);">Open Manager Desk →</div>
+        </a>
+
+        <a href="qr.html" class="portal-card" style="background:#fbf6ec; border-color:var(--gold-soft);">
+          <div>
+            <span class="badge badge-gold">03 • CUSTOMER</span>
+            <h2 style="margin:14px 0 8px; font-size:22px;">Table 03 QR Menu</h2>
+            <p class="muted" style="font-size:12px; line-height:1.55; margin:0;">Animated welcome screen, 29 real dishes, variants/add-ons, Demo UPI QR &amp; live 6-step tracking.</p>
+          </div>
+          <div style="margin-top:20px; font-size:12px; font-weight:700; color:#8a6d3b;">Try QR Ordering →</div>
+        </a>
+
+        <a href="presentation.html" class="portal-card" style="background:#141416; color:#fff; border-color:#2e2e32;">
+          <div>
+            <span class="badge" style="background:rgba(232,121,50,0.2); color:#fdba8c;">04 • PITCH DECK</span>
+            <h2 style="margin:14px 0 8px; font-size:22px;">Client Presentation</h2>
+            <p style="font-size:12px; color:#d4d0c8; line-height:1.55; margin:0;">13-slide widescreen deck with keyboard/swipe navigation, overview grid &amp; Print / PDF export.</p>
+          </div>
+          <div style="margin-top:20px; font-size:12px; font-weight:700; color:var(--orange);">Launch Deck →</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 75s Promo Video -->
+    <section class="container" style="padding-bottom: 56px;">
+      <div class="video-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+          <div>
+            <div style="font-size:10px; font-weight:700; letter-spacing:0.22em; color:var(--gold); text-transform:uppercase;">Promotional Film • 1080p • 75s</div>
+            <h2 style="margin:6px 0 0; font-size:28px;">CHATKARA × VELTRX Commercial</h2>
+          </div>
+          <a href="media/chatkara-veltrx-promo.mp4" download class="btn btn-sm btn-primary">Download MP4</a>
+        </div>
+        <video controls preload="metadata" poster="images/hero-chatkara.jpg" src="media/chatkara-veltrx-promo.mp4"></video>
+      </div>
+    </section>
+
+    <!-- Signature Plates -->
+    <section style="background:#fff; border-top:1px solid var(--border); padding:52px 0;">
+      <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:26px;">
+          <div>
+            <div style="font-size:10px; font-weight:700; letter-spacing:0.22em; color:var(--gold); text-transform:uppercase;">From the Clay Tandoor</div>
+            <h2 style="margin:4px 0 0; font-size:30px;">Signature Plates</h2>
+          </div>
+          <a href="qr.html" style="font-size:13px; font-weight:600; color:var(--orange);">Browse all 29 dishes →</a>
+        </div>
+        <div class="dishes-grid" id="featured-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="padding:26px 0; border-top:1px solid var(--border); font-size:12px;" class="muted">
+    <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <span>© 2026 CHATKARA RESTAURANT — Powered by VELTRX</span>
+      <div style="display:flex; gap:16px;">
+        <a href="qr.html">QR Menu</a>
+        <a href="manager.html">Manager Desk</a>
+        <a href="owner.html">Owner Dashboard</a>
+        <a href="presentation.html">Presentation</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/store.js"></script>
+  <script>
+    (function () {
+      var st = window.ChatkaraDemo.load();
+      var grid = document.getElementById("featured-grid");
+      var feat = st.menu.filter(function (i) { return i.is_featured === 1; }).slice(0, 6);
+      grid.innerHTML = feat.map(function (it) {
+        return '<a href="qr.html" class="dish-card">' +
+          '<img src="' + it.image_url + '" alt="' + it.name + '" />' +
+          '<div style="padding:14px;">' +
+            '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+              '<h3 style="margin:0; font-size:17px;">' + it.name + '</h3>' +
+              '<strong style="font-size:14px; color:var(--orange); white-space:nowrap;">' + window.ChatkaraDemo.fmtINR(it.price) + '</strong>' +
+            '</div>' +
+            '<p class="muted" style="margin:6px 0 0; font-size:12px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">' + it.description + '</p>' +
+          '</div>' +
+        '</a>';
+      }).join("");
+    })();
+  </script>
+</body>
+</html>

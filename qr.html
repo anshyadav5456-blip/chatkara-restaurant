@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Table QR Menu — CHATKARA RESTAURANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .welcome-overlay {
+      position: fixed; inset: 0; z-index: 100; background: #101012; color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; transition: opacity .35s ease;
+    }
+    .welcome-overlay.hidden { opacity: 0; pointer-events: none; }
+    .cat-rail { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0 12px; }
+    .cat-pill {
+      padding: 8px 15px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      white-space: nowrap; border: 1px solid #e2ddd3; background: #fff; cursor: pointer;
+    }
+    .cat-pill.active { background: var(--charcoal); color: #fff; border-color: var(--charcoal); }
+    .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .item-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px;
+      display: flex; gap: 12px; align-items: stretch;
+    }
+    .item-thumb { width: 92px; height: 92px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+    .veg-dot { width: 13px; height: 13px; border: 1.5px solid var(--emerald); border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .veg-dot::after { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--emerald); }
+    .veg-dot.nonveg { border-color: var(--red); }
+    .veg-dot.nonveg::after { background: var(--red); }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 400px; z-index: 80;
+      background: #fff; box-shadow: -14px 0 40px rgba(0,0,0,0.22);
+      transform: translateX(100%); transition: transform .24s ease; display: flex; flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .tstep { padding: 9px 6px; border-radius: 10px; border: 1px solid var(--border); text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); }
+    .tstep.done { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    @media (max-width: 720px) { .menu-grid { grid-template-columns: 1fr; } .item-thumb { width: 82px; height: 82px; } }
+  </style>
+</head>
+<body>
+  <!-- Animated QR Welcome Screen -->
+  <div id="welcome" class="welcome-overlay" onclick="dismissWelcome()">
+    <div class="animate-welcome">
+      <div class="logo-mark dark" style="width:68px; height:68px; font-size:34px; margin:0 auto 20px; border-radius:18px;">C</div>
+      <div style="font-size:11px; letter-spacing:0.26em; color:var(--gold); font-weight:700; text-transform:uppercase;">Welcome to Chatkara</div>
+      <h1 id="welcome-table" style="font-size:44px; margin:10px 0;">Your Table: 03</h1>
+      <p style="font-size:13px; color:#cfc9c0; margin:0 0 24px;">Tap anywhere or wait a second to explore the menu.</p>
+      <button class="btn btn-lg btn-primary" onclick="dismissWelcome()">Discover Our Menu →</button>
+    </div>
+  </div>
+
+  <div class="demo-ribbon">
+    Static QR Ordering Demo — Orders save in your browser &amp; sync with <a href="manager.html">Manager Desk</a> &amp; <a href="owner.html">Owner Dashboard</a> tabs.
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-mark">C</div>
+        <div>
+          <div class="logo-title">Chatkara</div>
+          <div class="logo-sub" id="table-badge">Table 03 • Dine-In QR</div>
+        </div>
+      </a>
+      <div class="nav-links">
+        <button class="btn btn-sm btn-dark" onclick="openCart()">Bag (<span id="bag-count">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:18px; padding-bottom:90px;">
+    <!-- Active Track Banner if guest placed an order -->
+    <div id="track-card" class="card" style="display:none; padding:16px; margin-bottom:16px; border-color:var(--gold-soft); background:#fdfbf6;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <div style="font-size:10px; font-weight:700; color:#8a6d3b; letter-spacing:0.16em; text-transform:uppercase;">Live Order Tracking (Demo)</div>
+          <div id="track-head" style="font-weight:700; font-size:15px; margin-top:2px;"></div>
+        </div>
+        <div id="track-status"></div>
+      </div>
+      <div class="timeline" id="track-timeline"></div>
+    </div>
+
+    <div style="background:var(--charcoal); color:#fff; border-radius:20px; padding:22px; margin-bottom:16px;">
+      <div style="font-size:10px; font-weight:700; letter-spacing:0.22em; color:var(--gold); text-transform:uppercase;">No Login Required • Direct Table QR</div>
+      <h1 id="hero-table" style="font-size:30px; margin:6px 0 6px;">Welcome to Table 03</h1>
+      <p style="font-size:12px; color:#d4d0c8; margin:0;">Choose dishes, customize sizes &amp; add-ons, and check out via Pay at Counter or Demo UPI QR.</p>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+      <input id="search" class="input" style="flex:1; min-width:200px;" placeholder="Search dishes (e.g. paneer, biryani, chai)..." oninput="renderMenu()" />
+      <label class="btn btn-outline" style="height:38px;">
+        <input type="checkbox" id="veg-only" onchange="renderMenu()" style="accent-color:var(--emerald);" /> Pure Veg Only
+      </label>
+    </div>
+
+    <div class="cat-rail" id="cat-rail"></div>
+    <div class="menu-grid" id="menu-grid"></div>
+  </main>
+
+  <!-- Customize Modal -->
+  <div id="cust-modal" class="modal-backdrop" onclick="if(event.target===this) closeCust()">
+    <div class="modal-panel" id="cust-body"></div>
+  </div>
+
+  <!-- Cart Drawer -->
+  <div id="cart-drawer" class="drawer">
+    <div style="padding:16px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h3 style="margin:0; font-size:20px;">Your Order</h3>
+        <div class="muted" style="font-size:11px;" id="drawer-table">Table 03</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="closeCart()">Close</button>
+    </div>
+    <div id="cart-items" style="flex:1; overflow-y:auto; padding:16px 18px;"></div>
+    <div id="cart-foot" style="padding:16px 18px; border-top:1px solid var(--border); background:#faf9f5;"></div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/store.js"></script>
+  <script>
+    var params = new URLSearchParams(location.search);
+    var tableNum = (params.get("table") || "03").padStart(2, "0").slice(-2);
+    document.getElementById("welcome-table").textContent = "Your Table: " + tableNum;
+    document.getElementById("table-badge").textContent = "Table " + tableNum + " • Dine-In QR";
+    document.getElementById("hero-table").textContent = "Welcome to Table " + tableNum;
+    document.getElementById("drawer-table").textContent = "Table " + tableNum + " • Dine-In";
+
+    function dismissWelcome() {
+      document.getElementById("welcome").classList.add("hidden");
+    }
+    setTimeout(dismissWelcome, 1650);
+
+    var state = window.ChatkaraDemo.load();
+    var activeCat = "ALL";
+    var cart = [];
+    var custItem = null;
+    var custVarIdx = 0;
+    var custAddons = {};
+    var payMethod = "PAY_AT_COUNTER";
+    var lastOrderId = sessionStorage.getItem("chk_last_order") || "";
+
+    function renderCats() {
+      var rail = document.getElementById("cat-rail");
+      var html = '<button class="cat-pill ' + (activeCat === "ALL" ? "active" : "") + '" onclick="activeCat=\'ALL\';renderCats();renderMenu()">All (' + state.menu.length + ')</button>';
+      state.categories.forEach(function (c) {
+        html += '<button class="cat-pill ' + (activeCat === c.id ? "active" : "") + '" onclick="activeCat=\'' + c.id + '\';renderCats();renderMenu()">' + c.name + '</button>';
+      });
+      rail.innerHTML = html;
+    }
+
+    function renderMenu() {
+      var q = document.getElementById("search").value.trim().toLowerCase();
+      var veg = document.getElementById("veg-only").checked;
+      var list = state.menu.filter(function (it) {
+        if (activeCat !== "ALL" && it.category_id !== activeCat) return false;
+        if (veg && it.is_veg !== 1) return false;
+        if (q && (it.name + " " + it.description).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      var grid = document.getElementById("menu-grid");
+      if (!list.length) {
+        grid.innerHTML = '<div class="card" style="padding:36px; text-align:center; grid-column:1/-1;" class="muted">No dishes match your filter.</div>';
+        return;
+      }
+      grid.innerHTML = list.map(function (it) {
+        var soldOut = it.is_available === 0 || it.is_sold_out === 1;
+        return '<div class="item-card">' +
+          '<img class="item-thumb" src="' + it.image_url + '" alt="' + it.name + '" />' +
+          '<div style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between;">' +
+            '<div>' +
+              '<div style="display:flex; align-items:center; gap:6px;">' +
+                '<span class="veg-dot ' + (it.is_veg === 1 ? "" : "nonveg") + '"></span>' +
+                '<strong style="font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + it.name + '</strong>' +
+              '</div>' +
+              '<div class="muted" style="font-size:11px; margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">' + it.description + '</div>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px;">' +
+              '<strong style="font-size:14px;">' + window.ChatkaraDemo.fmtINR(it.price) + '</strong>' +
+              (soldOut
+                ? '<span class="badge badge-red">Sold Out</span>'
+                : '<button class="btn btn-sm btn-primary" onclick="openCust(\'' + it.id + '\')">+ Customize</button>') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function openCust(id) {
+      custItem = state.menu.find(function (i) { return i.id === id; });
+      if (!custItem) return;
+      custVarIdx = 0;
+      custAddons = {};
+      drawCust();
+      document.getElementById("cust-modal").classList.add("open");
+    }
+    function closeCust() {
+      document.getElementById("cust-modal").classList.remove("open");
+    }
+    function drawCust() {
+      var vars = custItem.variants || [];
+      var adds = custItem.addons || [];
+      var unit = custItem.price + (vars[custVarIdx] ? vars[custVarIdx].price_delta : 0);
+      Object.keys(custAddons).forEach(function (k) {
+        if (custAddons[k]) {
+          var a = adds.find(function (x) { return x.id === k; });
+          if (a) unit += a.price;
+        }
+      });
+      var html = '<img src="' + custItem.image_url + '" style="width:100%; max-height:190px; object-fit:cover; border-radius:20px 20px 0 0;" />' +
+        '<div style="padding:18px;">' +
+          '<h3 style="margin:0; font-size:22px;">' + custItem.name + '</h3>' +
+          '<p class="muted" style="font-size:12px; margin:6px 0 14px;">' + custItem.description + '</p>';
+      if (vars.length) {
+        html += '<div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Choose Size / Variant</div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">' +
+          vars.map(function (v, idx) {
+            return '<label style="display:flex; justify-content:space-between; padding:9px 12px; border:1px solid ' + (idx===custVarIdx?"var(--orange)":"#e5e1d8") + '; border-radius:10px; font-size:13px; cursor:pointer;">' +
+              '<span><input type="radio" name="var" ' + (idx===custVarIdx?"checked":"") + ' onchange="custVarIdx=' + idx + ';drawCust()" style="accent-color:var(--orange);" /> ' + v.name + '</span>' +
+              '<strong>' + window.ChatkaraDemo.fmtINR(custItem.price + v.price_delta) + '</strong>' +
+            '</label>';
+          }).join("") + '</div>';
+      }
+      if (adds.length) {
+        html += '<div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Add-Ons</div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">' +
+          adds.map(function (a) {
+            var chk = !!custAddons[a.id];
+            return '<label style="display:flex; justify-content:space-between; padding:9px 12px; border:1px solid ' + (chk?"var(--emerald)":"#e5e1d8") + '; border-radius:10px; font-size:13px; cursor:pointer;">' +
+              '<span><input type="checkbox" ' + (chk?"checked":"") + ' onchange="custAddons[\'' + a.id + '\']=this.checked;drawCust()" style="accent-color:var(--emerald);" /> ' + a.name + '</span>' +
+              '<strong>+' + window.ChatkaraDemo.fmtINR(a.price) + '</strong>' +
+            '</label>';
+          }).join("") + '</div>';
+      }
+      html += '<input id="cust-note" class="input" placeholder="Special cooking note (e.g. less spicy)" style="margin-bottom:14px;" />' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button class="btn btn-outline" onclick="closeCust()">Cancel</button>' +
+          '<button class="btn btn-primary" style="flex:1;" onclick="addToCart(' + unit + ')">Add to Bag • ' + window.ChatkaraDemo.fmtINR(unit) + '</button>' +
+        '</div></div>';
+      document.getElementById("cust-body").innerHTML = html;
+    }
+
+    function addToCart(unitPrice) {
+      var note = (document.getElementById("cust-note").value || "").trim();
+      var v = (custItem.variants || [])[custVarIdx];
+      var label = custItem.name + (v ? " (" + v.name + ")" : "");
+      cart.push({ name: label, qty: 1, price: unitPrice, note: note });
+      updateBag();
+      closeCust();
+      window.ChatkaraDemo.toast(custItem.name + " added to bag");
+    }
+
+    function updateBag() {
+      var count = cart.reduce(function (s, i) { return s + i.qty; }, 0);
+      document.getElementById("bag-count").textContent = String(count);
+      var list = document.getElementById("cart-items");
+      var foot = document.getElementById("cart-foot");
+      if (!cart.length) {
+        list.innerHTML = '<div class="muted" style="text-align:center; padding:50px 10px; font-size:13px;">Your bag is empty. Pick dishes from the menu!</div>';
+        foot.innerHTML = "";
+        return;
+      }
+      list.innerHTML = cart.map(function (c, i) {
+        return '<div style="display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #f0ece3; font-size:13px;">' +
+          '<div><div style="font-weight:600;">' + c.name + '</div>' +
+          (c.note ? '<div class="muted" style="font-size:11px;">Note: ' + c.note + '</div>' : '') +
+          '<div style="color:var(--orange); font-weight:700; margin-top:2px;">' + window.ChatkaraDemo.fmtINR(c.price * c.qty) + '</div></div>' +
+          '<div style="display:flex; align-items:center; gap:6px;">' +
+            '<button class="btn btn-sm btn-outline" onclick="chgQty(' + i + ',-1)">−</button>' +
+            '<strong>' + c.qty + '</strong>' +
+            '<button class="btn btn-sm btn-outline" onclick="chgQty(' + i + ',1)">+</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+
+      var sub = cart.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
+      var tax = Math.round(sub * 0.05);
+      var total = sub + tax;
+      foot.innerHTML =
+        '<div style="font-size:12px; margin-bottom:10px;">' +
+          '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Subtotal</span><span>' + window.ChatkaraDemo.fmtINR(sub) + '</span></div>' +
+          '<div style="display:flex; justify-content:space-between; margin-bottom:6px;" class="muted"><span>GST (5%)</span><span>' + window.ChatkaraDemo.fmtINR(tax) + '</span></div>' +
+          '<div style="display:flex; justify-content:space-between; font-size:16px; font-weight:700;"><span>Total</span><span>' + window.ChatkaraDemo.fmtINR(total) + '</span></div>' +
+        '</div>' +
+        '<input id="guest-name" class="input" placeholder="Your name (optional)" style="margin-bottom:8px;" />' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">' +
+          '<button class="btn btn-sm ' + (payMethod==="PAY_AT_COUNTER"?"btn-dark":"btn-outline") + '" onclick="payMethod=\'PAY_AT_COUNTER\';updateBag()">Pay at Counter</button>' +
+          '<button class="btn btn-sm ' + (payMethod==="UPI_QR"?"btn-primary":"btn-outline") + '" onclick="payMethod=\'UPI_QR\';updateBag()">UPI QR (Demo)</button>' +
+        '</div>' +
+        (payMethod === "UPI_QR"
+          ? '<div style="background:#fbf6ec; border:1px solid var(--gold-soft); border-radius:10px; padding:10px; font-size:11px; color:#8a6d3b; margin-bottom:10px;"><strong>DEMO PAYMENT MODE</strong> — UPI ID: <code>' + state.upiId + '</code>. No real money is debited.</div>'
+          : '') +
+        '<button class="btn btn-lg btn-primary" style="width:100%;" onclick="placeOrder()">' +
+          (payMethod === "UPI_QR" ? "Confirm Order & Demo Pay • " : "Place Order • ") + window.ChatkaraDemo.fmtINR(total) +
+        '</button>';
+    }
+
+    function chgQty(i, d) {
+      cart[i].qty += d;
+      if (cart[i].qty <= 0) cart.splice(i, 1);
+      updateBag();
+    }
+    function openCart() { document.getElementById("cart-drawer").classList.add("open"); updateBag(); }
+    function closeCart() { document.getElementById("cart-drawer").classList.remove("open"); }
+
+    function placeOrder() {
+      var st = window.ChatkaraDemo.load();
+      var sub = cart.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
+      var tax = Math.round(sub * 0.05);
+      var total = sub + tax;
+      var num = "CHK-DEMO-" + Math.floor(100 + Math.random() * 899);
+      var id = "ord_" + Date.now();
+      var guest = (document.getElementById("guest-name") || {}).value || ("Table " + tableNum + " Guest");
+      st.orders.unshift({
+        id: id,
+        orderNumber: num,
+        table: tableNum,
+        customer: guest,
+        items: cart.slice(),
+        subtotal: sub,
+        tax: tax,
+        total: total,
+        paymentMethod: payMethod,
+        paymentStatus: payMethod === "UPI_QR" ? "PAID" : "PENDING",
+        status: "NEW",
+        waiter: "",
+        createdAt: new Date().toISOString(),
+      });
+      window.ChatkaraDemo.save(st);
+      state = st;
+      lastOrderId = id;
+      sessionStorage.setItem("chk_last_order", id);
+      cart = [];
+      updateBag();
+      closeCart();
+      renderTrack();
+      window.ChatkaraDemo.toast("Order " + num + " sent to Manager Desk!");
+    }
+
+    function renderTrack() {
+      var card = document.getElementById("track-card");
+      if (!lastOrderId) { card.style.display = "none"; return; }
+      var o = state.orders.find(function (x) { return x.id === lastOrderId; });
+      if (!o) { card.style.display = "none"; return; }
+      card.style.display = "block";
+      document.getElementById("track-head").textContent = o.orderNumber + " • Table " + o.table + " • " + window.ChatkaraDemo.fmtINR(o.total);
+      document.getElementById("track-status").innerHTML = window.ChatkaraDemo.statusBadge(o.status) + " " + window.ChatkaraDemo.statusBadge(o.paymentStatus);
+      var steps = ["NEW", "ACCEPTED", "PREPARING", "READY", "COLLECTED", "SERVED"];
+      var idx = o.status === "COMPLETED" ? 5 : Math.max(0, steps.indexOf(o.status));
+      var labels = ["Received", "Accepted", "Preparing", "Ready", "Collected", "Served"];
+      document.getElementById("track-timeline").innerHTML = labels.map(function (l, i) {
+        return '<div class="tstep ' + (i <= idx ? "done" : "") + '">' + (i <= idx ? "✓ " : "") + l + "</div>";
+      }).join("");
+    }
+
+    window.addEventListener("storage", function () {
+      state = window.ChatkaraDemo.load();
+      renderMenu();
+      renderTrack();
+    });
+
+    renderCats();
+    renderMenu();
+    renderTrack();
+  </script>
+</body>
+</html>

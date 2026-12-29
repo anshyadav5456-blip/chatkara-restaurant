@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manager Desk — CHATKARA RESTAURANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <div class="demo-ribbon">
+    Static Manager Desk Demo (synced locally with <a href="qr.html" target="_blank">QR Menu</a> &amp; <a href="owner.html" target="_blank">Owner Dashboard</a>).
+  </div>
+  <div class="dash-shell">
+    <aside class="dash-side">
+      <div>
+        <a href="index.html" class="logo" style="padding: 4px 8px 18px;">
+          <div class="logo-mark dark">C</div>
+          <div>
+            <div class="logo-title" style="color:#fff;">CHATKARA</div>
+            <div class="logo-sub" style="color:var(--gold);">Manager Desk</div>
+          </div>
+        </a>
+        <div class="dash-side-nav">
+          <button class="dash-nav-btn active" data-tab="orders" onclick="setTab('orders')">Orders Desk</button>
+          <button class="dash-nav-btn" data-tab="menu" onclick="setTab('menu')">Menu Manager</button>
+          <button class="dash-nav-btn" data-tab="tables" onclick="setTab('tables')">Tables &amp; QR</button>
+        </div>
+      </div>
+      <div class="dash-side-foot" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:12px; display:flex; flex-direction:column; gap:8px;">
+        <a href="qr.html" target="_blank" class="btn btn-sm" style="background:rgba(255,255,255,0.08); color:#fff;">Open QR Menu ↗</a>
+        <a href="owner.html" class="btn btn-sm" style="background:rgba(196,154,85,0.18); color:#e8d5b0;">Switch to Owner →</a>
+      </div>
+    </aside>
+
+    <div class="dash-main">
+      <div class="dash-head">
+        <div>
+          <strong style="font-size:14px;">Chatkara Restaurant — Manager Desk</strong>
+          <div class="muted" style="font-size:11px;">● Local Live Sync • Static Demo</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="badge badge-orange">Manager</span>
+          <button class="btn btn-sm btn-outline" onclick="resetDemo()">Reset Demo</button>
+        </div>
+      </div>
+      <div class="dash-body" id="body"></div>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/store.js"></script>
+  <script>
+    var tab = "orders";
+    var waiter = "Rahul";
+    var nextMap = {
+      NEW: ["ACCEPTED", "Accept", "btn-primary"],
+      ACCEPTED: ["PREPARING", "Start Prep", "btn-dark"],
+      PREPARING: ["READY", "Mark Ready", "btn-emerald"],
+      READY: ["COLLECTED", "Collected", "btn-outline"],
+      COLLECTED: ["SERVED", "Mark Served", "btn-primary"],
+      SERVED: ["COMPLETED", "Complete", "btn-dark"],
+    };
+
+    function setTab(t) {
+      tab = t;
+      document.querySelectorAll(".dash-nav-btn").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.tab === t);
+      });
+      render();
+    }
+
+    function resetDemo() {
+      window.ChatkaraDemo.reset();
+      window.ChatkaraDemo.toast("Demo data reset to defaults");
+      render();
+    }
+
+    function advanceOrder(id, nextStatus) {
+      var st = window.ChatkaraDemo.load();
+      var o = st.orders.find(function (x) { return x.id === id; });
+      if (!o) return;
+      o.status = nextStatus;
+      if (nextStatus === "COLLECTED" || nextStatus === "SERVED") o.waiter = waiter || "Floor Staff";
+      window.ChatkaraDemo.save(st);
+      window.ChatkaraDemo.toast(o.orderNumber + " → " + nextStatus);
+      render();
+    }
+
+    function markPaid(id) {
+      var st = window.ChatkaraDemo.load();
+      var o = st.orders.find(function (x) { return x.id === id; });
+      if (!o) return;
+      o.paymentStatus = "PAID";
+      window.ChatkaraDemo.save(st);
+      window.ChatkaraDemo.toast("Payment confirmed for " + o.orderNumber);
+      render();
+    }
+
+    function toggleSoldOut(itemId) {
+      var st = window.ChatkaraDemo.load();
+      var it = st.menu.find(function (x) { return x.id === itemId; });
+      if (!it) return;
+      it.is_sold_out = it.is_sold_out === 1 ? 0 : 1;
+      window.ChatkaraDemo.save(st);
+      window.ChatkaraDemo.toast(it.name + " marked " + (it.is_sold_out ? "Sold Out" : "Available"));
+      render();
+    }
+
+    function editPrice(itemId) {
+      var st = window.ChatkaraDemo.load();
+      var it = st.menu.find(function (x) { return x.id === itemId; });
+      if (!it) return;
+      var val = prompt("New price (₹) for " + it.name + ":", String(it.price));
+      var num = Number(val);
+      if (val && !Number.isNaN(num) && num > 0) {
+        it.price = Math.round(num);
+        window.ChatkaraDemo.save(st);
+        window.ChatkaraDemo.toast("Updated " + it.name + " to " + window.ChatkaraDemo.fmtINR(it.price));
+        render();
+      }
+    }
+
+    function render() {
+      var st = window.ChatkaraDemo.load();
+      var el = document.getElementById("body");
+      if (tab === "orders") {
+        el.innerHTML =
+          '<div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:16px;">' +
+            '<div><h1 style="margin:0; font-size:28px;">Orders Desk</h1><div class="muted" style="font-size:12px;">Accept → Start Prep → Mark Ready → Collected → Served &amp; confirm counter payments.</div></div>' +
+            '<div style="display:flex; align-items:center; gap:8px; font-size:12px;">Server: <input class="input" style="width:120px; height:32px;" value="' + waiter + '" onchange="waiter=this.value" /></div>' +
+          '</div>' +
+          '<div class="card table-wrap"><table><thead><tr><th>Table / Order</th><th>Guest</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Time (IST)</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
+          st.orders.map(function (o) {
+            var nx = nextMap[o.status];
+            return '<tr>' +
+              '<td><span class="badge badge-dark">T' + o.table + '</span> <strong style="font-family:monospace;">' + o.orderNumber + '</strong></td>' +
+              '<td><strong>' + o.customer + '</strong>' + (o.waiter ? '<div class="muted" style="font-size:10px;">Server: ' + o.waiter + '</div>' : '') + '</td>' +
+              '<td style="max-width:220px;">' + o.items.map(function (i) { return i.qty + "× " + i.name; }).join(", ") + '</td>' +
+              '<td><strong>' + window.ChatkaraDemo.fmtINR(o.total) + '</strong></td>' +
+              '<td>' + window.ChatkaraDemo.statusBadge(o.paymentStatus) + '<div class="muted" style="font-size:10px; margin-top:3px;">' + o.paymentMethod.replace(/_/g, " ") + '</div></td>' +
+              '<td>' + window.ChatkaraDemo.statusBadge(o.status) + '</td>' +
+              '<td class="muted" style="white-space:nowrap;">' + window.ChatkaraDemo.fmtTimeIST(o.createdAt) + '</td>' +
+              '<td style="text-align:right; white-space:nowrap;">' +
+                (o.paymentStatus === "PENDING" ? '<button class="btn btn-sm btn-outline" style="margin-right:6px;" onclick="markPaid(\'' + o.id + '\')">Mark Paid</button>' : '') +
+                (nx ? '<button class="btn btn-sm ' + nx[2] + '" onclick="advanceOrder(\'' + o.id + '\',\'' + nx[0] + '\')">' + nx[1] + '</button>' : '<span class="muted" style="font-size:11px;">Done</span>') +
+              '</td></tr>';
+          }).join("") +
+          '</tbody></table></div>';
+      } else if (tab === "menu") {
+        el.innerHTML =
+          '<h1 style="margin:0 0 6px; font-size:28px;">Menu Manager</h1>' +
+          '<div class="muted" style="font-size:12px; margin-bottom:16px;">Changes save instantly and reflect on <a href="qr.html" target="_blank" style="color:var(--orange); text-decoration:underline;">QR Menu</a> in this browser.</div>' +
+          '<div class="card table-wrap"><table><thead><tr><th>Dish</th><th>Price</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
+          st.menu.map(function (it) {
+            var out = it.is_sold_out === 1;
+            return '<tr>' +
+              '<td style="display:flex; align-items:center; gap:10px;"><img src="' + it.image_url + '" style="width:44px; height:44px; border-radius:10px; object-fit:cover;" /><div><strong>' + it.name + '</strong><div class="muted" style="font-size:11px;">' + (it.is_veg === 1 ? "Veg" : "Non-Veg") + '</div></div></td>' +
+              '<td><strong>' + window.ChatkaraDemo.fmtINR(it.price) + '</strong></td>' +
+              '<td>' + (out ? '<span class="badge badge-red">Sold Out</span>' : '<span class="badge badge-green">Available</span>') + '</td>' +
+              '<td style="text-align:right; white-space:nowrap;">' +
+                '<button class="btn btn-sm btn-outline" style="margin-right:6px;" onclick="editPrice(\'' + it.id + '\')">Edit Price</button>' +
+                '<button class="btn btn-sm ' + (out ? "btn-emerald" : "btn-danger") + '" onclick="toggleSoldOut(\'' + it.id + '\')">' + (out ? "Restore" : "Sold Out") + '</button>' +
+              '</td></tr>';
+          }).join("") + '</tbody></table></div>';
+      } else {
+        el.innerHTML =
+          '<h1 style="margin:0 0 6px; font-size:28px;">Tables &amp; QR Codes</h1>' +
+          '<div class="muted" style="font-size:12px; margin-bottom:16px;">Open any table link below to test its dedicated table-specific QR menu.</div>' +
+          '<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:14px;">' +
+          st.tables.map(function (t) {
+            var active = st.orders.find(function (o) { return o.table === t.number && o.status !== "COMPLETED"; });
+            return '<div class="card" style="padding:16px;">' +
+              '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+                '<div><h3 style="margin:0; font-size:20px;">' + t.label + '</h3><div class="muted" style="font-size:11px;">' + t.section + ' • ' + t.capacity + ' seats</div></div>' +
+                (active ? window.ChatkaraDemo.statusBadge(active.status) : '<span class="badge badge-green">Free</span>') +
+              '</div>' +
+              (active ? '<div style="margin-top:10px; font-size:11px; padding:8px; border-radius:8px; background:#faf9f5; border:1px solid var(--border);"><strong>' + active.orderNumber + '</strong> • ' + window.ChatkaraDemo.fmtINR(active.total) + '</div>' : '') +
+              '<a href="qr.html?table=' + t.number + '" target="_blank" class="btn btn-sm btn-primary" style="width:100%; margin-top:12px;">Open Table ' + t.number + ' QR ↗</a>' +
+            '</div>';
+          }).join("") + '</div>';
+      }
+    }
+
+    window.addEventListener("storage", render);
+    render();
+  </script>
+</body>
+</html>

@@ -40,7 +40,6 @@
         </div>
       </a>
       <nav class="nav-links">
-        <a href="presentation.html" class="btn btn-sm btn-outline hide-sm">Overview Deck</a>
         <a href="qr.html" class="btn btn-sm btn-primary">Order via QR Menu</a>
       </nav>
     </div>
@@ -58,7 +57,7 @@
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:10px;">
           <a href="qr.html" class="btn btn-lg btn-primary">Open Table 03 QR Menu →</a>
-          <a href="presentation.html" class="btn btn-lg btn-dark">View 13-Slide Presentation</a>
+          <a href="#featured" class="btn btn-lg btn-outline">Signature Plates</a>
         </div>
       </div>
       <div class="hero-card">
@@ -71,23 +70,14 @@
     </section>
 
     <section class="container">
-      <div class="feature-grid">
-        <a href="qr.html" class="portal-card" style="background:#fbf6ec; border-color:var(--gold-soft);">
-          <div>
+      <div class="feature-grid" style="grid-template-columns: 1fr;">
+        <a href="qr.html" class="portal-card" style="background:#fbf6ec; border-color:var(--gold-soft); flex-direction:row; flex-wrap:wrap; align-items:center; gap:20px;">
+          <div style="flex:1; min-width:260px;">
             <span class="badge badge-gold">DINE-IN QR</span>
-            <h2 style="margin:14px 0 8px; font-size:26px;">Customer Table QR Menu</h2>
-            <p class="muted" style="font-size:13px; line-height:1.6; margin:0;">Browse all 29 dishes across 7 categories with photographs, portion variants, add-ons, cooking instructions, Demo UPI QR checkout &amp; live order tracking.</p>
+            <h2 style="margin:12px 0 8px; font-size:26px;">Customer Table QR Menu</h2>
+            <p class="muted" style="font-size:13px; line-height:1.6; margin:0; max-width:680px;">Browse all 29 dishes across 7 categories with photographs, portion variants, add-ons, cooking instructions, Demo UPI QR checkout &amp; live order tracking.</p>
           </div>
-          <div style="margin-top:20px; font-size:13px; font-weight:700; color:#8a6d3b;">Open Table 03 Menu →</div>
-        </a>
-
-        <a href="presentation.html" class="portal-card" style="background:var(--charcoal); color:#fff; border-color:var(--charcoal);">
-          <div>
-            <span class="badge" style="background:rgba(232,121,50,0.22); color:#fdba8c;">POWERED BY VELTRX</span>
-            <h2 style="margin:14px 0 8px; font-size:26px;">Interactive Pitch Deck</h2>
-            <p style="font-size:13px; color:#d4d0c8; line-height:1.6; margin:0;">Explore our 13-slide widescreen presentation detailing how QR ordering, kitchen coordination &amp; centralized management transform dining operations.</p>
-          </div>
-          <div style="margin-top:20px; font-size:13px; font-weight:700; color:var(--orange);">Launch Presentation →</div>
+          <div style="font-size:14px; font-weight:700; color:#8a6d3b; white-space:nowrap;">Open Table 03 Menu →</div>
         </a>
       </div>
     </section>
@@ -107,7 +97,7 @@
     </section>
 
     <!-- Signature Plates -->
-    <section style="background:#fff; border-top:1px solid var(--border); padding:52px 0;">
+    <section id="featured" style="background:#fff; border-top:1px solid var(--border); padding:52px 0;">
       <div class="container">
         <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:26px;">
           <div>
@@ -126,7 +116,6 @@
       <span>© 2026 CHATKARA RESTAURANT — Powered by VELTRX</span>
       <div style="display:flex; gap:16px;">
         <a href="qr.html">Digital Menu</a>
-        <a href="presentation.html">Presentation</a>
       </div>
     </div>
   </footer>

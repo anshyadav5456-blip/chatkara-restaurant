@@ -19,11 +19,19 @@
       border-radius: 20px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
     }
     .lock-screen.unlocked { display: none; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
     .kpi { padding: 16px 18px; }
     .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
-    .charts-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 20px; }
-    @media (max-width: 920px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .charts-row { grid-template-columns: 1fr; } }
+    .charts-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .pill-bar { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 11px; border: 1px solid var(--border); background: #fff; }
+    .pill-btn { border: 0; background: transparent; padding: 6px 11px; font-size: 11px; font-weight: 600; color: var(--muted); border-radius: 7px; cursor: pointer; }
+    .pill-btn.active { background: var(--charcoal); color: #fff; }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .month-row { cursor: pointer; transition: background .12s ease; }
+    .month-row:hover { background: #fdfbf6; }
+    .month-row.selected { background: #fbf6ec; }
+    .settings-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .charts-row, .settings-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -32,7 +40,7 @@
       <div class="logo-mark dark" style="width:48px; height:48px; font-size:24px; margin-bottom:16px;">C</div>
       <div style="font-size:10px; font-weight:700; letter-spacing:0.22em; color:var(--gold); text-transform:uppercase;">Private Owner Portal</div>
       <h1 style="font-size:26px; margin:6px 0 8px;">Owner Dashboard</h1>
-      <p style="font-size:12px; color:#b8b2aa; margin:0 0 18px; line-height:1.5;">Enter owner passcode to view revenue analytics, live orders &amp; UPI QR settings.</p>
+      <p style="font-size:12px; color:#b8b2aa; margin:0 0 18px; line-height:1.5;">Enter owner passcode to view today's, yesterday's &amp; monthly sales history and update payment QR settings.</p>
       <input id="pass-input" type="password" class="input" required placeholder="Enter passcode" style="background:#101012; color:#fff; border-color:rgba(255,255,255,0.18); margin-bottom:10px;" />
       <div id="pass-err" style="font-size:11px; color:#f87171; min-height:16px; margin-bottom:8px;"></div>
       <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Unlock Owner Dashboard</button>
@@ -43,7 +51,7 @@
   </div>
 
   <div class="demo-ribbon">
-    Private Owner Dashboard (Static Browser Demo — synced locally in this browser).
+    Private Owner Dashboard (Static Browser Demo — synced locally in this browser; historical seed orders labeled as demo).
   </div>
   <div class="dash-shell">
     <aside class="dash-side">
@@ -56,7 +64,7 @@
           </div>
         </div>
         <div class="dash-side-nav">
-          <button class="dash-nav-btn active" data-tab="overview" onclick="setTab('overview')">Overview</button>
+          <button class="dash-nav-btn active" data-tab="overview" onclick="setTab('overview')">Sales &amp; Reports</button>
           <button class="dash-nav-btn" data-tab="settings" onclick="setTab('settings')">Settings &amp; UPI QR</button>
         </div>
       </div>
@@ -70,7 +78,7 @@
       <div class="dash-head">
         <div>
           <strong style="font-size:14px;">Chatkara Restaurant — Owner Overview</strong>
-          <div class="muted" style="font-size:11px;">● Asia/Kolkata (IST) • Demo Data</div>
+          <div class="muted" style="font-size:11px;">● Asia/Kolkata (IST) • Today, Yesterday, Monthly &amp; Previous History</div>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="badge badge-dark">Owner</span>
@@ -116,51 +124,160 @@
     }
 
     var tab = "overview";
+    var period = "today"; // today | yesterday | this_month | prev_month | custom_month | custom_date | all
+    var customMonth = window.ChatkaraDemo.shiftMonth(window.ChatkaraDemo.thisMonthIST(), -2);
+    var customDate = window.ChatkaraDemo.todayIST();
+    var draftQrData = null; // null = unchanged from store
+
     function setTab(t) {
       tab = t;
+      draftQrData = null;
       document.querySelectorAll(".dash-nav-btn").forEach(function (b) {
         b.classList.toggle("active", b.dataset.tab === t);
       });
       render();
     }
+    function setPeriod(p) { period = p; render(); }
+    function pickMonth(val) {
+      if (!val) return;
+      customMonth = val;
+      period = "custom_month";
+      render();
+    }
+    function pickDate(val) {
+      if (!val) return;
+      customDate = val;
+      period = "custom_date";
+      render();
+    }
+
+    function handleQrFile(input) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      window.ChatkaraDemo.compressImageFile(file, 500, function (dataUrl) {
+        draftQrData = dataUrl;
+        var prev = document.getElementById("qr-preview-box");
+        if (prev) {
+          prev.innerHTML = '<img src="' + dataUrl + '" alt="UPI Payment QR Preview" style="width:190px; height:190px; object-fit:contain; border-radius:12px; border:1px solid var(--border); background:#fff; padding:6px;" />';
+        }
+        window.ChatkaraDemo.toast("QR image loaded — click Save Configuration to update checkout!");
+      });
+    }
+    function removeQrImage() {
+      draftQrData = "";
+      var urlEl = document.getElementById("upi-qr-url");
+      if (urlEl) urlEl.value = "";
+      var prev = document.getElementById("qr-preview-box");
+      if (prev) {
+        prev.innerHTML = '<div class="muted" style="font-size:12px; padding:32px 12px; border:1px dashed var(--border); border-radius:12px; text-align:center;">No custom QR image uploaded.<br/>Upload JPG/PNG/WEBP above.</div>';
+      }
+      window.ChatkaraDemo.toast("QR cleared — click Save Configuration to apply.");
+    }
     function saveSettings(e) {
       e.preventDefault();
       var st = window.ChatkaraDemo.load();
-      st.upiId = document.getElementById("upi-id").value.trim() || "chatkara.bandra@upi";
-      st.openingHours = document.getElementById("open-hrs").value.trim() || "10:00 - 23:30";
-      window.ChatkaraDemo.save(st);
-      window.ChatkaraDemo.toast("Settings saved — reflected in QR Menu!");
+      st.upiId = (document.getElementById("upi-id").value || "").trim() || "chatkara.bandra@upi";
+      st.openingHours = (document.getElementById("open-hrs").value || "").trim() || "10:00 - 23:30";
+      st.paymentQrNote = (document.getElementById("qr-note").value || "").trim() || "Scan with GPay / PhonePe / Paytm. Demo mode — no real money is debited.";
+      var urlVal = (document.getElementById("upi-qr-url").value || "").trim();
+      if (draftQrData !== null) {
+        st.upiQrDataUrl = draftQrData;
+      } else if (urlVal && urlVal !== "(Uploaded QR image)") {
+        st.upiQrDataUrl = urlVal;
+      }
+      if (window.ChatkaraDemo.save(st)) {
+        draftQrData = null;
+        window.ChatkaraDemo.toast("Settings & Payment QR saved — live in QR Menu checkout!");
+        render();
+      }
+    }
+
+    function filterOrdersByPeriod(orders) {
+      var D = window.ChatkaraDemo;
+      var tKey = D.todayIST();
+      var yKey = D.yesterdayIST();
+      var tmKey = D.thisMonthIST();
+      var pmKey = D.shiftMonth(tmKey, -1);
+
+      if (period === "today") {
+        return { label: "Today (" + D.fmtDateLabel(tKey) + ")", mode: "single", key: tKey, rows: orders.filter(function (o) { return D.istDateKey(o.createdAt) === tKey; }) };
+      }
+      if (period === "yesterday") {
+        return { label: "Yesterday (" + D.fmtDateLabel(yKey) + ")", mode: "single", key: yKey, rows: orders.filter(function (o) { return D.istDateKey(o.createdAt) === yKey; }) };
+      }
+      if (period === "this_month") {
+        return { label: "This Month (" + D.fmtMonthLabel(tmKey) + ")", mode: "month", key: tmKey, rows: orders.filter(function (o) { return D.istMonthKey(o.createdAt) === tmKey; }) };
+      }
+      if (period === "prev_month") {
+        return { label: "Previous Month (" + D.fmtMonthLabel(pmKey) + ")", mode: "month", key: pmKey, rows: orders.filter(function (o) { return D.istMonthKey(o.createdAt) === pmKey; }) };
+      }
+      if (period === "custom_month") {
+        return { label: "Selected Month (" + D.fmtMonthLabel(customMonth) + ")", mode: "month", key: customMonth, rows: orders.filter(function (o) { return D.istMonthKey(o.createdAt) === customMonth; }) };
+      }
+      if (period === "custom_date") {
+        return { label: "Selected Date (" + D.fmtDateLabel(customDate) + ")", mode: "single", key: customDate, rows: orders.filter(function (o) { return D.istDateKey(o.createdAt) === customDate; }) };
+      }
+      return { label: "All Recorded History", mode: "all", key: "all", rows: orders };
     }
 
     function render() {
-      var st = window.ChatkaraDemo.load();
+      var D = window.ChatkaraDemo;
+      var esc = D.esc;
+      var st = D.load();
       var el = document.getElementById("body");
 
       if (tab === "settings") {
+        var activeQr = draftQrData !== null ? draftQrData : (st.upiQrDataUrl || "");
         el.innerHTML =
-          '<h1 style="margin:0 0 6px; font-size:28px;">Settings &amp; Separate UPI QR</h1>' +
-          '<div class="muted" style="font-size:12px; margin-bottom:18px;">Table Order QRs open the digital menu; this UPI ID is kept separate for checkout demo payments.</div>' +
-          '<form class="card" style="padding:22px; max-width:540px;" onsubmit="saveSettings(event)">' +
-            '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:6px;">Opening Hours (IST)</label>' +
-            '<input id="open-hrs" class="input" style="margin-bottom:14px;" value="' + st.openingHours + '" />' +
-            '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:6px;">Merchant UPI ID (Demo)</label>' +
-            '<input id="upi-id" class="input" style="margin-bottom:16px;" value="' + st.upiId + '" />' +
-            '<button class="btn btn-primary" type="submit">Save Configuration</button>' +
-          '</form>';
+          '<h1 style="margin:0 0 6px; font-size:28px;">Settings &amp; Separate UPI Payment QR</h1>' +
+          '<div class="muted" style="font-size:12px; margin-bottom:18px;">Table Order QRs open the digital menu. Upload or update your separate checkout Payment QR here — changes show instantly inside QR Menu checkout.</div>' +
+          '<div class="settings-grid">' +
+            '<form class="card" style="padding:22px;" onsubmit="saveSettings(event)">' +
+              '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:5px;">Opening Hours (IST)</label>' +
+              '<input id="open-hrs" class="input" style="margin-bottom:14px;" value="' + esc(st.openingHours) + '" />' +
+              '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:5px;">Merchant UPI ID (Demo)</label>' +
+              '<input id="upi-id" class="input" style="margin-bottom:14px;" value="' + esc(st.upiId) + '" placeholder="yourrestaurant@upi" />' +
+              '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:5px;">Upload New UPI Payment QR Image (JPG / PNG / WEBP)</label>' +
+              '<input type="file" accept="image/jpeg,image/png,image/webp" class="input" style="margin-bottom:10px; padding:7px;" onchange="handleQrFile(this)" />' +
+              '<label style="font-size:11px; font-weight:600; display:block; margin-bottom:5px;" class="muted">Or Paste QR Image URL</label>' +
+              '<input id="upi-qr-url" class="input" style="margin-bottom:14px;" value="' + esc(activeQr.startsWith("data:") ? "(Uploaded QR image)" : activeQr) + '" placeholder="https://..." />' +
+              '<label style="font-size:12px; font-weight:600; display:block; margin-bottom:5px;">Checkout Payment Note</label>' +
+              '<input id="qr-note" class="input" style="margin-bottom:16px;" value="' + esc(st.paymentQrNote) + '" />' +
+              '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+                '<button class="btn btn-primary" type="submit">Save Configuration</button>' +
+                (activeQr ? '<button class="btn btn-outline" type="button" onclick="removeQrImage()">Remove QR Image</button>' : '') +
+              '</div>' +
+            '</form>' +
+            '<div class="card" style="padding:22px; background:#fdfbf6; border-color:var(--gold-soft); text-align:center;">' +
+              '<span class="badge badge-gold">LIVE CHECKOUT PREVIEW</span>' +
+              '<h3 style="margin:10px 0 14px; font-size:17px;">Customer Payment QR</h3>' +
+              '<div id="qr-preview-box" style="display:flex; justify-content:center; margin-bottom:12px;">' +
+                (activeQr
+                  ? '<img src="' + esc(activeQr) + '" alt="Active UPI Payment QR" style="width:190px; height:190px; object-fit:contain; border-radius:12px; border:1px solid var(--border); background:#fff; padding:6px;" />'
+                  : '<div class="muted" style="font-size:12px; padding:32px 14px; border:1px dashed var(--border); border-radius:12px;">No custom QR image uploaded yet.<br/>Upload JPG/PNG/WEBP to show it at checkout.</div>') +
+              '</div>' +
+              '<div style="font-size:12px;"><strong>UPI ID:</strong> <code>' + esc(st.upiId) + '</code></div>' +
+              '<div class="muted" style="font-size:11px; margin-top:6px; line-height:1.45;">' + esc(st.paymentQrNote) + '</div>' +
+            '</div>' +
+          '</div>';
         return;
       }
 
-      var orders = st.orders;
+      var flt = filterOrdersByPeriod(st.orders);
+      var orders = flt.rows;
       var paid = orders.filter(function (o) { return o.paymentStatus === "PAID"; });
-      var pendingPay = orders.filter(function (o) { return o.paymentStatus === "PENDING"; });
+      var pendingPay = orders.filter(function (o) { return o.paymentStatus === "PENDING" && o.status !== "CANCELLED"; });
       var active = orders.filter(function (o) { return o.status !== "COMPLETED" && o.status !== "CANCELLED"; });
       var done = orders.filter(function (o) { return o.status === "COMPLETED" || o.status === "SERVED"; });
       var rev = paid.reduce(function (s, o) { return s + o.total; }, 0);
+      var overall = orders.filter(function (o) { return o.status !== "CANCELLED"; }).reduce(function (s, o) { return s + o.total; }, 0);
       var pendAmt = pendingPay.reduce(function (s, o) { return s + o.total; }, 0);
       var aov = paid.length ? Math.round(rev / paid.length) : 0;
 
+      // Best-selling dishes for selected period
       var counts = {};
       orders.forEach(function (o) {
+        if (o.status === "CANCELLED") return;
         o.items.forEach(function (i) {
           counts[i.name] = counts[i.name] || { qty: 0, amt: 0 };
           counts[i.name].qty += i.qty;
@@ -169,41 +286,172 @@
       });
       var topDishes = Object.keys(counts).map(function (k) { return { name: k, qty: counts[k].qty, amt: counts[k].amt }; }).sort(function (a, b) { return b.amt - a.amt; }).slice(0, 5);
 
-      var bars = [26, 44, 38, 60, 52, 74, 65, 88, 70, 84];
-      var payTotals = { UPI_QR: 0, PAY_AT_COUNTER: 0, CASH: 0 };
-      paid.forEach(function (o) { payTotals[o.paymentMethod] = (payTotals[o.paymentMethod] || 0) + o.total; });
-      var payMax = Math.max(1, payTotals.UPI_QR, payTotals.PAY_AT_COUNTER, payTotals.CASH);
+      // Real chart buckets computed strictly from filtered orders
+      var chartTitle = "";
+      var buckets = [];
+      if (flt.mode === "single") {
+        chartTitle = "Hourly Sales — " + flt.label;
+        var hrTotals = {};
+        orders.forEach(function (o) {
+          if (o.status === "CANCELLED") return;
+          var h = D.istHour(o.createdAt);
+          hrTotals[h] = (hrTotals[h] || 0) + o.total;
+        });
+        for (var h = 10; h <= 23; h++) {
+          var lbl = h === 12 ? "12P" : h > 12 ? (h - 12) + "P" : h + "A";
+          buckets.push({ label: lbl, val: hrTotals[h] || 0 });
+        }
+      } else if (flt.mode === "month") {
+        chartTitle = "Daily Sales — " + flt.label;
+        var maxD = D.daysInMonth(flt.key);
+        var dTotals = {};
+        orders.forEach(function (o) {
+          if (o.status === "CANCELLED") return;
+          var day = Number(D.istDateKey(o.createdAt).split("-")[2]);
+          dTotals[day] = (dTotals[day] || 0) + o.total;
+        });
+        for (var d = 1; d <= maxD; d++) {
+          buckets.push({ label: String(d), val: dTotals[d] || 0 });
+        }
+      } else {
+        chartTitle = "Monthly Sales — All History";
+        var mTotals = {};
+        orders.forEach(function (o) {
+          if (o.status === "CANCELLED") return;
+          var mk = D.istMonthKey(o.createdAt);
+          mTotals[mk] = (mTotals[mk] || 0) + o.total;
+        });
+        Object.keys(mTotals).sort().forEach(function (mk) {
+          buckets.push({ label: D.fmtMonthLabel(mk), val: mTotals[mk] });
+        });
+      }
+      var maxBucket = Math.max.apply(null, [1].concat(buckets.map(function (b) { return b.val; })));
+
+      // Payment Breakdown
+      var payTotals = { UPI_QR: 0, CASH: 0 };
+      paid.forEach(function (o) {
+        if (o.paymentMethod === "UPI_QR") payTotals.UPI_QR += o.total;
+        else payTotals.CASH += o.total;
+      });
+      var paySum = Math.max(1, payTotals.UPI_QR + payTotals.CASH);
+
+      // Month-by-Month comparison table (This Month, Prev Month, 2 Months Ago)
+      var tmKey = D.thisMonthIST();
+      var summaryMonths = [tmKey, D.shiftMonth(tmKey, -1), D.shiftMonth(tmKey, -2)].map(function (mk, idx) {
+        var mRows = st.orders.filter(function (o) { return D.istMonthKey(o.createdAt) === mk && o.status !== "CANCELLED"; });
+        var mPaid = mRows.filter(function (o) { return o.paymentStatus === "PAID"; }).reduce(function (s, o) { return s + o.total; }, 0);
+        var mPend = mRows.filter(function (o) { return o.paymentStatus === "PENDING"; }).reduce(function (s, o) { return s + o.total; }, 0);
+        return {
+          key: mk,
+          label: idx === 0 ? "This Month (" + D.fmtMonthLabel(mk) + ")" : idx === 1 ? "Previous Month (" + D.fmtMonthLabel(mk) + ")" : D.fmtMonthLabel(mk),
+          periodTarget: idx === 0 ? "this_month" : idx === 1 ? "prev_month" : "custom_month",
+          orders: mRows.length,
+          paid: mPaid,
+          pending: mPend,
+          total: mPaid + mPend,
+        };
+      });
+
+      // Quick reference cards: Today / Yesterday / This Month / Prev Month
+      var tRows = st.orders.filter(function (o) { return D.istDateKey(o.createdAt) === D.todayIST() && o.status !== "CANCELLED"; });
+      var yRows = st.orders.filter(function (o) { return D.istDateKey(o.createdAt) === D.yesterdayIST() && o.status !== "CANCELLED"; });
+      var tSale = tRows.reduce(function (s, o) { return s + o.total; }, 0);
+      var ySale = yRows.reduce(function (s, o) { return s + o.total; }, 0);
 
       el.innerHTML =
-        '<h1 style="margin:0 0 4px; font-size:28px;">Owner Overview</h1>' +
-        '<div class="muted" style="font-size:12px; margin-bottom:18px;">Paid revenue &amp; live orders synced locally (demo values).</div>' +
-        '<div class="kpi-grid">' +
-          '<div class="card kpi"><div class="muted" style="font-size:11px;">Collected Revenue</div><div class="kpi-val" style="color:var(--orange);">' + window.ChatkaraDemo.fmtINR(rev) + '</div><div class="muted" style="font-size:10px;">Paid orders only</div></div>' +
-          '<div class="card kpi"><div class="muted" style="font-size:11px;">Total Orders</div><div class="kpi-val">' + orders.length + '</div><div class="muted" style="font-size:10px;">Today (IST demo)</div></div>' +
-          '<div class="card kpi"><div class="muted" style="font-size:11px;">Active / Pending</div><div class="kpi-val" style="color:var(--amber);">' + active.length + '</div><div class="muted" style="font-size:10px;">In progress</div></div>' +
-          '<div class="card kpi"><div class="muted" style="font-size:11px;">Avg. Order Value</div><div class="kpi-val">' + window.ChatkaraDemo.fmtINR(aov) + '</div><div class="muted" style="font-size:10px;">' + done.length + ' completed • ' + window.ChatkaraDemo.fmtINR(pendAmt) + ' unpaid</div></div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:14px;">' +
+          '<div>' +
+            '<h1 style="margin:0 0 4px; font-size:28px;">Owner Sales &amp; Reports</h1>' +
+            '<div class="muted" style="font-size:12px;">Showing: <strong style="color:var(--charcoal);">' + esc(flt.label) + '</strong> • IST (Asia/Kolkata)</div>' +
+          '</div>' +
+          '<button class="btn btn-sm btn-outline" onclick="setTab(\'settings\')">Update Payment QR →</button>' +
         '</div>' +
+
+        '<!-- Period Filter Bar -->' +
+        '<div class="filter-row">' +
+          '<div class="pill-bar">' +
+            '<button class="pill-btn ' + (period === "today" ? "active" : "") + '" onclick="setPeriod(\'today\')">Today</button>' +
+            '<button class="pill-btn ' + (period === "yesterday" ? "active" : "") + '" onclick="setPeriod(\'yesterday\')">Yesterday</button>' +
+            '<button class="pill-btn ' + (period === "this_month" ? "active" : "") + '" onclick="setPeriod(\'this_month\')">This Month</button>' +
+            '<button class="pill-btn ' + (period === "prev_month" ? "active" : "") + '" onclick="setPeriod(\'prev_month\')">Previous Month</button>' +
+            '<button class="pill-btn ' + (period === "all" ? "active" : "") + '" onclick="setPeriod(\'all\')">All History</button>' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:6px; font-size:11px;">' +
+            '<span class="muted">Any Month:</span>' +
+            '<input type="month" class="input" style="height:32px; width:145px; font-size:11px;" value="' + esc(customMonth) + '" onchange="pickMonth(this.value)" />' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:6px; font-size:11px;">' +
+            '<span class="muted">Any Date:</span>' +
+            '<input type="date" class="input" style="height:32px; width:142px; font-size:11px;" value="' + esc(customDate) + '" onchange="pickDate(this.value)" />' +
+          '</div>' +
+        '</div>' +
+
+        '<!-- Quick Snapshot KPIs for Filtered Period -->' +
+        '<div class="kpi-grid">' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Collected Revenue (Paid)</div><div class="kpi-val" style="color:var(--orange);">' + D.fmtINR(rev) + '</div><div class="muted" style="font-size:10px;">Overall incl. unpaid: ' + D.fmtINR(overall) + '</div></div>' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Total Orders</div><div class="kpi-val">' + orders.length + '</div><div class="muted" style="font-size:10px;">' + done.length + ' completed • ' + active.length + ' active</div></div>' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Pending Payments</div><div class="kpi-val" style="color:var(--amber);">' + D.fmtINR(pendAmt) + '</div><div class="muted" style="font-size:10px;">' + pendingPay.length + ' unpaid bills</div></div>' +
+          '<div class="card kpi"><div class="muted" style="font-size:11px;">Avg. Order Value</div><div class="kpi-val">' + D.fmtINR(aov) + '</div><div class="muted" style="font-size:10px;">Today: ' + D.fmtINR(tSale) + ' • Yesterday: ' + D.fmtINR(ySale) + '</div></div>' +
+        '</div>' +
+
         '<div class="charts-row">' +
           '<div class="card" style="padding:18px;">' +
-            '<div style="display:flex; justify-content:space-between; margin-bottom:14px;"><strong style="font-size:13px;">Hourly Sales Trend (Illustrative)</strong><span class="badge badge-gold">DEMO</span></div>' +
-            '<div style="display:flex; align-items:flex-end; gap:10px; height:140px;">' +
-              bars.map(function (h, i) { return '<div style="flex:1; height:' + h + '%; border-radius:6px 6px 2px 2px; background:' + (i%3===1?"var(--charcoal)":"var(--orange)") + ';"></div>'; }).join("") +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;"><strong style="font-size:13px;">' + esc(chartTitle) + '</strong><span class="badge badge-gold">DEMO DATA</span></div>' +
+            '<div style="display:flex; align-items:flex-end; gap:' + (buckets.length > 18 ? "3px" : "8px") + '; height:155px; overflow-x:auto; padding-bottom:4px;">' +
+              buckets.map(function (b) {
+                var pct = b.val > 0 ? Math.max(8, Math.round((b.val / maxBucket) * 100)) : 2;
+                return '<div style="flex:1; min-width:' + (buckets.length > 18 ? "8px" : "18px") + '; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px;" title="' + esc(b.label) + ': ' + D.fmtINR(b.val) + '">' +
+                  '<div style="width:100%; height:' + pct + '%; border-radius:5px 5px 2px 2px; background:' + (b.val > 0 ? "var(--orange)" : "#eeeae1") + ';"></div>' +
+                  '<span style="font-size:9px; color:var(--muted); white-space:nowrap;">' + esc(b.label) + '</span>' +
+                '</div>';
+              }).join("") +
             '</div>' +
           '</div>' +
           '<div class="card" style="padding:18px;">' +
-            '<strong style="font-size:13px; display:block; margin-bottom:14px;">Best-Selling Dishes</strong>' +
-            topDishes.map(function (d, i) {
-              return '<div style="display:flex; justify-content:space-between; font-size:12px; padding:7px 0; border-bottom:1px solid #f3f1eb;"><span><strong style="color:var(--gold);">' + (i+1) + '.</strong> ' + d.name + ' <span class="muted">(' + d.qty + ')</span></span><strong>' + window.ChatkaraDemo.fmtINR(d.amt) + '</strong></div>';
-            }).join("") +
-            '<div style="margin-top:12px; font-size:11px; color:var(--muted);">Paid Breakdown — UPI: ' + window.ChatkaraDemo.fmtINR(payTotals.UPI_QR) + ' • Cash: ' + window.ChatkaraDemo.fmtINR(payTotals.CASH) + '</div>' +
-            '<div style="height:6px; border-radius:99px; background:#f0ece3; margin-top:6px; overflow:hidden;"><div style="height:100%; width:' + Math.round((payTotals.UPI_QR/payMax)*100) + '%; background:var(--orange);"></div></div>' +
+            '<strong style="font-size:13px; display:block; margin-bottom:12px;">Best-Selling Dishes</strong>' +
+            (topDishes.length === 0
+              ? '<div class="muted" style="font-size:12px; padding:18px 0;">No orders in this selected period.</div>'
+              : topDishes.map(function (d, i) {
+                  return '<div style="display:flex; justify-content:space-between; font-size:12px; padding:6px 0; border-bottom:1px solid #f3f1eb;"><span><strong style="color:var(--gold);">' + (i+1) + '.</strong> ' + esc(d.name) + ' <span class="muted">(' + d.qty + ')</span></span><strong>' + D.fmtINR(d.amt) + '</strong></div>';
+                }).join("")) +
+            '<div style="margin-top:12px; font-size:11px; color:var(--muted);">Paid Breakdown — UPI: ' + D.fmtINR(payTotals.UPI_QR) + ' • Cash/Counter: ' + D.fmtINR(payTotals.CASH) + '</div>' +
+            '<div style="height:7px; border-radius:99px; background:#f0ece3; margin-top:6px; overflow:hidden;"><div style="height:100%; width:' + Math.round((payTotals.UPI_QR / paySum) * 100) + '%; background:var(--orange);"></div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="card table-wrap"><div style="padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;"><strong style="font-size:13px;">Recent Orders</strong><a href="m-desk-7k9p.html" style="font-size:12px; color:var(--orange); font-weight:600;">Manage in Desk →</a></div>' +
-        '<table><thead><tr><th>Order</th><th>Table</th><th>Guest</th><th>Amount</th><th>Payment</th><th>Status</th><th>Time (IST)</th></tr></thead><tbody>' +
-        orders.map(function (o) {
-          return '<tr><td style="font-family:monospace; font-weight:700;">' + o.orderNumber + '</td><td>T' + o.table + '</td><td>' + o.customer + '</td><td><strong>' + window.ChatkaraDemo.fmtINR(o.total) + '</strong></td><td>' + window.ChatkaraDemo.statusBadge(o.paymentStatus) + '</td><td>' + window.ChatkaraDemo.statusBadge(o.status) + '</td><td class="muted">' + window.ChatkaraDemo.fmtTimeIST(o.createdAt) + '</td></tr>';
-        }).join("") + '</tbody></table></div>';
+
+        '<!-- Month-by-Month Summary (clickable to view earlier months) -->' +
+        '<div class="card table-wrap" style="margin-bottom:18px;">' +
+          '<div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">' +
+            '<strong style="font-size:13px;">Monthly Sale Summary (Click any month to inspect)</strong>' +
+            '<span class="muted" style="font-size:11px;">Includes current &amp; previous months</span>' +
+          '</div>' +
+          '<table><thead><tr><th>Month</th><th>Orders</th><th>Collected (Paid)</th><th>Pending</th><th>Overall Sale</th></tr></thead><tbody>' +
+          summaryMonths.map(function (m) {
+            var sel = (period === "this_month" && m.periodTarget === "this_month") || (period === "prev_month" && m.periodTarget === "prev_month") || (period === "custom_month" && customMonth === m.key);
+            return '<tr class="month-row ' + (sel ? "selected" : "") + '" onclick="if(\'' + m.periodTarget + '\'===\'custom_month\'){pickMonth(\'' + m.key + '\')}else{setPeriod(\'' + m.periodTarget + '\')}">' +
+              '<td><strong>' + esc(m.label) + '</strong></td>' +
+              '<td>' + m.orders + '</td>' +
+              '<td style="color:var(--emerald); font-weight:600;">' + D.fmtINR(m.paid) + '</td>' +
+              '<td style="color:' + (m.pending > 0 ? "var(--amber)" : "var(--muted)") + ';">' + D.fmtINR(m.pending) + '</td>' +
+              '<td><strong>' + D.fmtINR(m.total) + '</strong></td>' +
+            '</tr>';
+          }).join("") +
+          '</tbody></table>' +
+        '</div>' +
+
+        '<!-- Orders in Selected Period -->' +
+        '<div class="card table-wrap">' +
+          '<div style="padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">' +
+            '<strong style="font-size:13px;">Orders in ' + esc(flt.label) + ' (' + orders.length + ')</strong>' +
+            '<a href="m-desk-7k9p.html" style="font-size:12px; color:var(--orange); font-weight:600;">Manage in Desk →</a>' +
+          '</div>' +
+          (orders.length === 0
+            ? '<div class="muted" style="padding:26px; text-align:center; font-size:12px;">No orders found for this selected date/month.</div>'
+            : '<table><thead><tr><th>Order</th><th>Table</th><th>Guest</th><th>Amount</th><th>Method</th><th>Payment</th><th>Status</th><th>Time (IST)</th></tr></thead><tbody>' +
+              orders.map(function (o) {
+                return '<tr><td style="font-family:monospace; font-weight:700;">' + esc(o.orderNumber) + '</td><td>T' + esc(o.table) + '</td><td>' + esc(o.customer) + '</td><td><strong>' + D.fmtINR(o.total) + '</strong></td><td class="muted">' + esc(o.paymentMethod.replace(/_/g, " ")) + '</td><td>' + D.statusBadge(o.paymentStatus) + '</td><td>' + D.statusBadge(o.status) + '</td><td class="muted" style="white-space:nowrap;">' + D.fmtTimeIST(o.createdAt) + '</td></tr>';
+              }).join("") + '</tbody></table>') +
+        '</div>';
     }
 
     window.addEventListener("storage", function () { if (sessionStorage.getItem(SKEY) === "1") render(); });

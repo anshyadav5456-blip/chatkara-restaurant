@@ -171,21 +171,22 @@
       }
       grid.innerHTML = list.map(function (it) {
         var soldOut = it.is_available === 0 || it.is_sold_out === 1;
+        var esc = window.ChatkaraDemo.esc;
         return '<div class="item-card">' +
-          '<img class="item-thumb" src="' + it.image_url + '" alt="' + it.name + '" />' +
+          '<img class="item-thumb" src="' + esc(it.image_url) + '" onerror="this.src=\'images/hero-chatkara.jpg\'" alt="' + esc(it.name) + '" />' +
           '<div style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between;">' +
             '<div>' +
               '<div style="display:flex; align-items:center; gap:6px;">' +
                 '<span class="veg-dot ' + (it.is_veg === 1 ? "" : "nonveg") + '"></span>' +
-                '<strong style="font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + it.name + '</strong>' +
+                '<strong style="font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + esc(it.name) + '</strong>' +
               '</div>' +
-              '<div class="muted" style="font-size:11px; margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">' + it.description + '</div>' +
+              '<div class="muted" style="font-size:11px; margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">' + esc(it.description) + '</div>' +
             '</div>' +
             '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px;">' +
               '<strong style="font-size:14px;">' + window.ChatkaraDemo.fmtINR(it.price) + '</strong>' +
               (soldOut
                 ? '<span class="badge badge-red">Sold Out</span>'
-                : '<button class="btn btn-sm btn-primary" onclick="openCust(\'' + it.id + '\')">+ Customize</button>') +
+                : '<button class="btn btn-sm btn-primary" onclick="openCust(\'' + esc(it.id) + '\')">+ Customize</button>') +
             '</div>' +
           '</div>' +
         '</div>';
@@ -204,6 +205,7 @@
       document.getElementById("cust-modal").classList.remove("open");
     }
     function drawCust() {
+      var esc = window.ChatkaraDemo.esc;
       var vars = custItem.variants || [];
       var adds = custItem.addons || [];
       var unit = custItem.price + (vars[custVarIdx] ? vars[custVarIdx].price_delta : 0);
@@ -213,10 +215,10 @@
           if (a) unit += a.price;
         }
       });
-      var html = '<img src="' + custItem.image_url + '" style="width:100%; max-height:190px; object-fit:cover; border-radius:20px 20px 0 0;" />' +
+      var html = '<img src="' + esc(custItem.image_url) + '" onerror="this.src=\'images/hero-chatkara.jpg\'" style="width:100%; max-height:190px; object-fit:cover; border-radius:20px 20px 0 0;" />' +
         '<div style="padding:18px;">' +
-          '<h3 style="margin:0; font-size:22px;">' + custItem.name + '</h3>' +
-          '<p class="muted" style="font-size:12px; margin:6px 0 14px;">' + custItem.description + '</p>';
+          '<h3 style="margin:0; font-size:22px;">' + esc(custItem.name) + '</h3>' +
+          '<p class="muted" style="font-size:12px; margin:6px 0 14px;">' + esc(custItem.description) + '</p>';
       if (vars.length) {
         html += '<div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Choose Size / Variant</div>' +
           '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">' +
@@ -294,7 +296,14 @@
           '<button class="btn btn-sm ' + (payMethod==="UPI_QR"?"btn-primary":"btn-outline") + '" onclick="payMethod=\'UPI_QR\';updateBag()">UPI QR (Demo)</button>' +
         '</div>' +
         (payMethod === "UPI_QR"
-          ? '<div style="background:#fbf6ec; border:1px solid var(--gold-soft); border-radius:10px; padding:10px; font-size:11px; color:#8a6d3b; margin-bottom:10px;"><strong>DEMO PAYMENT MODE</strong> — UPI ID: <code>' + state.upiId + '</code>. No real money is debited.</div>'
+          ? '<div style="background:#fbf6ec; border:1px solid var(--gold-soft); border-radius:10px; padding:12px; font-size:11px; color:#8a6d3b; margin-bottom:10px; text-align:center;">' +
+              '<div style="font-weight:700; margin-bottom:6px;">DEMO PAYMENT MODE</div>' +
+              (state.upiQrDataUrl
+                ? '<img src="' + window.ChatkaraDemo.esc(state.upiQrDataUrl) + '" alt="Payment UPI QR" style="width:150px; height:150px; object-fit:contain; border-radius:10px; background:#fff; border:1px solid var(--border); padding:6px; margin:0 auto 8px; display:block;" />'
+                : '') +
+              '<div>UPI ID: <code>' + window.ChatkaraDemo.esc(state.upiId) + '</code></div>' +
+              '<div style="margin-top:4px; color:#6b665d;">' + window.ChatkaraDemo.esc(state.paymentQrNote || "No real money is debited.") + '</div>' +
+            '</div>'
           : '') +
         '<button class="btn btn-lg btn-primary" style="width:100%;" onclick="placeOrder()">' +
           (payMethod === "UPI_QR" ? "Confirm Order & Demo Pay • " : "Place Order • ") + window.ChatkaraDemo.fmtINR(total) +
@@ -306,7 +315,7 @@
       if (cart[i].qty <= 0) cart.splice(i, 1);
       updateBag();
     }
-    function openCart() { document.getElementById("cart-drawer").classList.add("open"); updateBag(); }
+    function openCart() { state = window.ChatkaraDemo.load(); document.getElementById("cart-drawer").classList.add("open"); updateBag(); }
     function closeCart() { document.getElementById("cart-drawer").classList.remove("open"); }
 
     function placeOrder() {

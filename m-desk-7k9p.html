@@ -19,6 +19,15 @@
       border-radius: 20px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
     }
     .lock-screen.unlocked { display: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { padding: 14px 16px; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .pill-bar { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
+    .pill-btn { border: 0; background: transparent; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--muted); border-radius: 7px; cursor: pointer; }
+    .pill-btn.active { background: var(--charcoal); color: #fff; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -27,7 +36,7 @@
       <div class="logo-mark dark" style="width:48px; height:48px; font-size:24px; margin-bottom:16px;">C</div>
       <div style="font-size:10px; font-weight:700; letter-spacing:0.22em; color:var(--orange); text-transform:uppercase;">Private Staff Portal</div>
       <h1 style="font-size:26px; margin:6px 0 8px;">Manager Desk</h1>
-      <p style="font-size:12px; color:#b8b2aa; margin:0 0 18px; line-height:1.5;">Enter manager passcode to view orders, menu controls &amp; table QR codes.</p>
+      <p style="font-size:12px; color:#b8b2aa; margin:0 0 18px; line-height:1.5;">Enter manager passcode to view today's sales, live orders, menu controls &amp; table QR codes.</p>
       <input id="pass-input" type="password" class="input" required placeholder="Enter passcode" style="background:#101012; color:#fff; border-color:rgba(255,255,255,0.18); margin-bottom:10px;" />
       <div id="pass-err" style="font-size:11px; color:#f87171; min-height:16px; margin-bottom:8px;"></div>
       <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Unlock Manager Desk</button>
@@ -51,7 +60,7 @@
           </div>
         </div>
         <div class="dash-side-nav">
-          <button class="dash-nav-btn active" data-tab="orders" onclick="setTab('orders')">Orders Desk</button>
+          <button class="dash-nav-btn active" data-tab="orders" onclick="setTab('orders')">Orders &amp; Today's Sale</button>
           <button class="dash-nav-btn" data-tab="menu" onclick="setTab('menu')">Menu Manager</button>
           <button class="dash-nav-btn" data-tab="tables" onclick="setTab('tables')">Tables &amp; QR</button>
         </div>
@@ -66,7 +75,7 @@
       <div class="dash-head">
         <div>
           <strong style="font-size:14px;">Chatkara Restaurant — Manager Desk</strong>
-          <div class="muted" style="font-size:11px;">● Local Live Sync • Static Demo</div>
+          <div class="muted" style="font-size:11px;">● Local Live Sync • Asia/Kolkata (IST)</div>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="badge badge-orange">Manager</span>
@@ -83,6 +92,22 @@
   <script>
     var HASH = "dd255c2053c4dfb3fa704699ab45ee3feb592b8988484a90a04c224b8350bf55";
     var SKEY = "chk_mgr_unlocked";
+
+    var PRESET_PHOTOS = [
+      ["images/menu/paneer-tikka.jpg", "Paneer Tikka"],
+      ["images/menu/butter-chicken.jpg", "Butter Chicken"],
+      ["images/menu/biryani.jpg", "Dum Biryani"],
+      ["images/menu/dal-makhani.jpg", "Dal Makhani"],
+      ["images/menu/palak-paneer.jpg", "Palak Paneer"],
+      ["images/menu/garlic-naan.jpg", "Garlic Naan"],
+      ["images/menu/chicken-tikka.jpg", "Chicken Tikka"],
+      ["images/menu/chilli-paneer.jpg", "Chilli Paneer"],
+      ["images/menu/hakka-noodles.jpg", "Hakka Noodles"],
+      ["images/menu/samosa-chaat.jpg", "Samosa Chaat"],
+      ["images/menu/mango-lassi.jpg", "Mango Lassi"],
+      ["images/menu/masala-chai.jpg", "Masala Chai"],
+      ["images/hero-chatkara.jpg", "Dining Spread"],
+    ];
 
     async function sha256(str) {
       var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
@@ -112,6 +137,10 @@
     }
 
     var tab = "orders";
+    var orderScope = "TODAY";
+    var menuSearch = "";
+    var showAddForm = false;
+    var draftImg = PRESET_PHOTOS[0][0];
     var waiter = "Rahul";
     var nextMap = {
       NEW: ["ACCEPTED", "Accept", "btn-primary"],
@@ -129,7 +158,12 @@
       });
       render();
     }
-    function resetDemo() { window.ChatkaraDemo.reset(); window.ChatkaraDemo.toast("Demo data reset"); render(); }
+    function resetDemo() {
+      if (!confirm("Reset all demo orders, menu changes, and settings to defaults?")) return;
+      window.ChatkaraDemo.reset();
+      window.ChatkaraDemo.toast("Demo data reset");
+      render();
+    }
     function advanceOrder(id, nextStatus) {
       var st = window.ChatkaraDemo.load();
       var o = st.orders.find(function (x) { return x.id === id; });
@@ -171,47 +205,247 @@
         render();
       }
     }
+    function deleteItem(itemId) {
+      var st = window.ChatkaraDemo.load();
+      var it = st.menu.find(function (x) { return x.id === itemId; });
+      if (!it) return;
+      if (!confirm('Delete "' + it.name + '" from the menu?')) return;
+      st.menu = st.menu.filter(function (x) { return x.id !== itemId; });
+      window.ChatkaraDemo.save(st);
+      window.ChatkaraDemo.toast("Deleted " + it.name);
+      render();
+    }
+    function pickPresetImg(val) {
+      draftImg = val;
+      var prev = document.getElementById("new-img-prev");
+      if (prev) prev.src = val;
+      var urlEl = document.getElementById("new-img-url");
+      if (urlEl) urlEl.value = val;
+    }
+    function handleNewItemPhoto(input) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      window.ChatkaraDemo.compressImageFile(file, 480, function (dataUrl) {
+        draftImg = dataUrl;
+        var prev = document.getElementById("new-img-prev");
+        if (prev) prev.src = dataUrl;
+        var urlEl = document.getElementById("new-img-url");
+        if (urlEl) urlEl.value = "(Uploaded photo ready)";
+        window.ChatkaraDemo.toast("Photo loaded — click Add Dish to save.");
+      });
+    }
+    function addMenuItem(e) {
+      e.preventDefault();
+      var st = window.ChatkaraDemo.load();
+      var name = (document.getElementById("new-name").value || "").trim();
+      var catId = document.getElementById("new-cat").value;
+      var price = Math.round(Number(document.getElementById("new-price").value));
+      var isVeg = document.getElementById("new-veg").value === "1" ? 1 : 0;
+      var desc = (document.getElementById("new-desc").value || "").trim() || "Freshly prepared house specialty.";
+      var urlInput = (document.getElementById("new-img-url").value || "").trim();
+      var finalImg = draftImg;
+      if (urlInput && urlInput !== "(Uploaded photo ready)") finalImg = urlInput;
+      if (!name || !price || price <= 0) {
+        window.ChatkaraDemo.toast("Enter a valid dish name and price.");
+        return;
+      }
+      var item = {
+        id: "itm_custom_" + Date.now(),
+        category_id: catId || (st.categories[0] && st.categories[0].id) || "cat_starters",
+        name: name,
+        description: desc,
+        price: price,
+        image_url: finalImg || "images/hero-chatkara.jpg",
+        is_veg: isVeg,
+        is_featured: 0,
+        is_available: 1,
+        is_sold_out: 0,
+        prep_time_min: 15,
+        variants: [],
+        addons: [],
+      };
+      st.menu.unshift(item);
+      if (window.ChatkaraDemo.save(st)) {
+        showAddForm = false;
+        draftImg = PRESET_PHOTOS[0][0];
+        window.ChatkaraDemo.toast("Added " + name + " — now live on QR Menu!");
+        render();
+      }
+    }
 
     function render() {
-      var st = window.ChatkaraDemo.load();
+      var D = window.ChatkaraDemo;
+      var esc = D.esc;
+      var st = D.load();
       var el = document.getElementById("body");
+      var catMap = {};
+      st.categories.forEach(function (c) { catMap[c.id] = c.name; });
+
       if (tab === "orders") {
+        var todayKey = D.todayIST();
+        var todayOrders = st.orders.filter(function (o) { return D.istDateKey(o.createdAt) === todayKey; });
+        var tPaid = todayOrders.filter(function (o) { return o.paymentStatus === "PAID"; });
+        var tPend = todayOrders.filter(function (o) { return o.paymentStatus === "PENDING" && o.status !== "CANCELLED"; });
+        var tPaidRev = tPaid.reduce(function (s, o) { return s + o.total; }, 0);
+        var tPendAmt = tPend.reduce(function (s, o) { return s + o.total; }, 0);
+        var tOverall = todayOrders.filter(function (o) { return o.status !== "CANCELLED"; }).reduce(function (s, o) { return s + o.total; }, 0);
+        var tAov = todayOrders.length ? Math.round(tOverall / todayOrders.length) : 0;
+        var tUpi = tPaid.filter(function (o) { return o.paymentMethod === "UPI_QR"; }).reduce(function (s, o) { return s + o.total; }, 0);
+        var tCash = tPaid.filter(function (o) { return o.paymentMethod === "CASH" || o.paymentMethod === "PAY_AT_COUNTER"; }).reduce(function (s, o) { return s + o.total; }, 0);
+
+        // Today's Table-wise Overall Sale breakdown
+        var byTable = {};
+        todayOrders.forEach(function (o) {
+          if (o.status === "CANCELLED") return;
+          var key = o.table || "00";
+          byTable[key] = byTable[key] || { table: key, count: 0, paid: 0, pending: 0, total: 0, active: 0 };
+          byTable[key].count += 1;
+          byTable[key].total += o.total;
+          if (o.paymentStatus === "PAID") byTable[key].paid += o.total;
+          else byTable[key].pending += o.total;
+          if (o.status !== "COMPLETED") byTable[key].active += 1;
+        });
+        var tableRows = Object.keys(byTable).sort().map(function (k) { return byTable[k]; });
+
+        var list = orderScope === "TODAY"
+          ? st.orders.filter(function (o) {
+              return D.istDateKey(o.createdAt) === todayKey || (o.status !== "COMPLETED" && o.status !== "CANCELLED");
+            })
+          : st.orders;
+
         el.innerHTML =
           '<div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:16px;">' +
-            '<div><h1 style="margin:0; font-size:28px;">Orders Desk</h1><div class="muted" style="font-size:12px;">Accept → Start Prep → Mark Ready → Collected → Served &amp; confirm counter payments.</div></div>' +
-            '<div style="display:flex; align-items:center; gap:8px; font-size:12px;">Server: <input class="input" style="width:120px; height:32px;" value="' + waiter + '" onchange="waiter=this.value" /></div>' +
+            '<div><h1 style="margin:0; font-size:28px;">Orders &amp; Today\'s Overall Sale</h1><div class="muted" style="font-size:12px;">' + D.fmtDateLabel(todayKey) + ' (IST) • Accept → Prep → Ready → Collected → Served &amp; confirm counter payments.</div></div>' +
+            '<div style="display:flex; align-items:center; gap:8px; font-size:12px; flex-wrap:wrap;">' +
+              'Server: <input class="input" style="width:115px; height:32px;" value="' + esc(waiter) + '" onchange="waiter=this.value" />' +
+              '<div class="pill-bar">' +
+                '<button class="pill-btn ' + (orderScope === "TODAY" ? "active" : "") + '" onclick="orderScope=\'TODAY\';render()">Today &amp; Active</button>' +
+                '<button class="pill-btn ' + (orderScope === "ALL" ? "active" : "") + '" onclick="orderScope=\'ALL\';render()">All History</button>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
-          '<div class="card table-wrap"><table><thead><tr><th>Table / Order</th><th>Guest</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Time (IST)</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
-          st.orders.map(function (o) {
-            var nx = nextMap[o.status];
-            return '<tr>' +
-              '<td><span class="badge badge-dark">T' + o.table + '</span> <strong style="font-family:monospace;">' + o.orderNumber + '</strong></td>' +
-              '<td><strong>' + o.customer + '</strong>' + (o.waiter ? '<div class="muted" style="font-size:10px;">Server: ' + o.waiter + '</div>' : '') + '</td>' +
-              '<td style="max-width:220px;">' + o.items.map(function (i) { return i.qty + "× " + i.name; }).join(", ") + '</td>' +
-              '<td><strong>' + window.ChatkaraDemo.fmtINR(o.total) + '</strong></td>' +
-              '<td>' + window.ChatkaraDemo.statusBadge(o.paymentStatus) + '<div class="muted" style="font-size:10px; margin-top:3px;">' + o.paymentMethod.replace(/_/g, " ") + '</div></td>' +
-              '<td>' + window.ChatkaraDemo.statusBadge(o.status) + '</td>' +
-              '<td class="muted" style="white-space:nowrap;">' + window.ChatkaraDemo.fmtTimeIST(o.createdAt) + '</td>' +
-              '<td style="text-align:right; white-space:nowrap;">' +
-                (o.paymentStatus === "PENDING" ? '<button class="btn btn-sm btn-outline" style="margin-right:6px;" onclick="markPaid(\'' + o.id + '\')">Mark Paid</button>' : '') +
-                (nx ? '<button class="btn btn-sm ' + nx[2] + '" onclick="advanceOrder(\'' + o.id + '\',\'' + nx[0] + '\')">' + nx[1] + '</button>' : '<span class="muted" style="font-size:11px;">Done</span>') +
-              '</td></tr>';
-          }).join("") +
-          '</tbody></table></div>';
+
+          '<!-- Today Overall Sale KPIs -->' +
+          '<div class="kpi-grid">' +
+            '<div class="card kpi"><div class="muted" style="font-size:11px;">Today\'s Overall Sale</div><div class="kpi-val" style="color:var(--charcoal);">' + D.fmtINR(tOverall) + '</div><div class="muted" style="font-size:10px;">' + todayOrders.length + ' orders today (paid + pending)</div></div>' +
+            '<div class="card kpi"><div class="muted" style="font-size:11px;">Collected Today (Paid)</div><div class="kpi-val" style="color:var(--emerald);">' + D.fmtINR(tPaidRev) + '</div><div class="muted" style="font-size:10px;">UPI ' + D.fmtINR(tUpi) + ' • Cash ' + D.fmtINR(tCash) + '</div></div>' +
+            '<div class="card kpi"><div class="muted" style="font-size:11px;">Pending Counter Bills</div><div class="kpi-val" style="color:var(--amber);">' + D.fmtINR(tPendAmt) + '</div><div class="muted" style="font-size:10px;">' + tPend.length + ' unpaid bills</div></div>' +
+            '<div class="card kpi"><div class="muted" style="font-size:11px;">Avg. Order Value</div><div class="kpi-val" style="color:var(--orange);">' + D.fmtINR(tAov) + '</div><div class="muted" style="font-size:10px;">Today IST average</div></div>' +
+          '</div>' +
+
+          '<!-- Today Table-Wise Overall Sale Table -->' +
+          '<div class="card table-wrap" style="margin-bottom:18px;">' +
+            '<div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">' +
+              '<strong style="font-size:13px;">Today\'s Sale — Table-Wise Breakdown (' + D.fmtDateLabel(todayKey) + ')</strong>' +
+              '<span class="badge badge-gold">TODAY OVERALL</span>' +
+            '</div>' +
+            (tableRows.length === 0
+              ? '<div class="muted" style="padding:20px; text-align:center; font-size:12px;">No orders recorded today yet.</div>'
+              : '<table><thead><tr><th>Table</th><th>Orders</th><th>Paid (₹)</th><th>Pending (₹)</th><th>Total Sale (₹)</th><th>Status</th></tr></thead><tbody>' +
+                tableRows.map(function (r) {
+                  return '<tr>' +
+                    '<td><span class="badge badge-dark">Table ' + esc(r.table) + '</span></td>' +
+                    '<td>' + r.count + '</td>' +
+                    '<td style="color:var(--emerald); font-weight:600;">' + D.fmtINR(r.paid) + '</td>' +
+                    '<td style="color:' + (r.pending > 0 ? "var(--amber)" : "var(--muted)") + '; font-weight:600;">' + D.fmtINR(r.pending) + '</td>' +
+                    '<td><strong>' + D.fmtINR(r.total) + '</strong></td>' +
+                    '<td>' + (r.active > 0 ? '<span class="badge badge-orange">' + r.active + ' Active</span>' : '<span class="badge badge-green">Settled</span>') + '</td>' +
+                  '</tr>';
+                }).join("") +
+                '<tr style="background:#faf9f5; font-weight:700;">' +
+                  '<td>OVERALL TOTAL</td>' +
+                  '<td>' + todayOrders.length + '</td>' +
+                  '<td style="color:var(--emerald);">' + D.fmtINR(tPaidRev) + '</td>' +
+                  '<td style="color:var(--amber);">' + D.fmtINR(tPendAmt) + '</td>' +
+                  '<td>' + D.fmtINR(tOverall) + '</td>' +
+                  '<td>—</td>' +
+                '</tr>' +
+              '</tbody></table>') +
+          '</div>' +
+
+          '<!-- Live Orders Table -->' +
+          '<div class="card table-wrap">' +
+            '<div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">' +
+              '<strong style="font-size:13px;">' + (orderScope === "TODAY" ? "Today &amp; Active Orders (" + list.length + ")" : "All Orders History (" + list.length + ")") + '</strong>' +
+              '<span class="muted" style="font-size:11px;">Synced locally with Customer QR Menu</span>' +
+            '</div>' +
+            '<table><thead><tr><th>Table / Order</th><th>Guest</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Time (IST)</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
+            list.map(function (o) {
+              var nx = nextMap[o.status];
+              return '<tr>' +
+                '<td><span class="badge badge-dark">T' + esc(o.table) + '</span> <strong style="font-family:monospace;">' + esc(o.orderNumber) + '</strong></td>' +
+                '<td><strong>' + esc(o.customer) + '</strong>' + (o.waiter ? '<div class="muted" style="font-size:10px;">Server: ' + esc(o.waiter) + '</div>' : '') + '</td>' +
+                '<td style="max-width:220px;">' + o.items.map(function (i) { return i.qty + "× " + esc(i.name); }).join(", ") + '</td>' +
+                '<td><strong>' + D.fmtINR(o.total) + '</strong></td>' +
+                '<td>' + D.statusBadge(o.paymentStatus) + '<div class="muted" style="font-size:10px; margin-top:3px;">' + esc(o.paymentMethod.replace(/_/g, " ")) + '</div></td>' +
+                '<td>' + D.statusBadge(o.status) + '</td>' +
+                '<td class="muted" style="white-space:nowrap;">' + D.fmtTimeIST(o.createdAt) + '</td>' +
+                '<td style="text-align:right; white-space:nowrap;">' +
+                  (o.paymentStatus === "PENDING" ? '<button class="btn btn-sm btn-outline" style="margin-right:6px;" onclick="markPaid(\'' + esc(o.id) + '\')">Mark Paid</button>' : '') +
+                  (nx ? '<button class="btn btn-sm ' + nx[2] + '" onclick="advanceOrder(\'' + esc(o.id) + '\',\'' + nx[0] + '\')">' + nx[1] + '</button>' : '<span class="muted" style="font-size:11px;">Done</span>') +
+                '</td></tr>';
+            }).join("") +
+            '</tbody></table></div>';
       } else if (tab === "menu") {
+        var q = menuSearch.trim().toLowerCase();
+        var filteredMenu = q
+          ? st.menu.filter(function (it) {
+              return (it.name || "").toLowerCase().includes(q) || (catMap[it.category_id] || "").toLowerCase().includes(q);
+            })
+          : st.menu;
+
         el.innerHTML =
-          '<h1 style="margin:0 0 6px; font-size:28px;">Menu Manager</h1>' +
-          '<div class="muted" style="font-size:12px; margin-bottom:16px;">Changes reflect instantly on <a href="qr.html" target="_blank" style="color:var(--orange); text-decoration:underline;">QR Menu</a> in this browser.</div>' +
-          '<div class="card table-wrap"><table><thead><tr><th>Dish</th><th>Price</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
-          st.menu.map(function (it) {
+          '<div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:16px;">' +
+            '<div><h1 style="margin:0 0 4px; font-size:28px;">Menu Manager (' + st.menu.length + ' items)</h1>' +
+            '<div class="muted" style="font-size:12px;">Add, edit price, mark sold out or delete — reflects instantly on <a href="qr.html" target="_blank" style="color:var(--orange); text-decoration:underline;">QR Menu</a>.</div></div>' +
+            '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
+              '<input class="input" style="width:180px; height:34px;" placeholder="Search dish..." value="' + esc(menuSearch) + '" oninput="menuSearch=this.value;render()" />' +
+              '<button class="btn btn-sm ' + (showAddForm ? "btn-outline" : "btn-primary") + '" onclick="showAddForm=!showAddForm;render()">' + (showAddForm ? "Close Form" : "+ Add New Item") + '</button>' +
+            '</div>' +
+          '</div>' +
+
+          (showAddForm
+            ? '<form class="card" style="padding:20px; margin-bottom:18px; border-color:var(--gold-soft); background:#fdfbf6;" onsubmit="addMenuItem(event)">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">' +
+                  '<strong style="font-size:15px;">Add New Dish to Menu</strong>' +
+                  '<span class="badge badge-gold">Instant Sync</span>' +
+                '</div>' +
+                '<div class="form-grid">' +
+                  '<div><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Dish Name *</label><input id="new-name" class="input" required placeholder="e.g. Malai Kofta Royal" /></div>' +
+                  '<div><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Category *</label><select id="new-cat" class="input">' +
+                    st.categories.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join("") +
+                  '</select></div>' +
+                  '<div><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Price (₹) *</label><input id="new-price" type="number" min="1" required class="input" placeholder="e.g. 380" /></div>' +
+                  '<div><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Type</label><select id="new-veg" class="input"><option value="1">Veg (Green)</option><option value="0">Non-Veg (Red)</option></select></div>' +
+                  '<div style="grid-column:1 / -1;"><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Description</label><input id="new-desc" class="input" placeholder="Short mouth-watering description..." /></div>' +
+                  '<div><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Pick Gallery Photo</label><select class="input" onchange="pickPresetImg(this.value)">' +
+                    PRESET_PHOTOS.map(function (p) { return '<option value="' + p[0] + '"' + (draftImg === p[0] ? " selected" : "") + '>' + p[1] + '</option>'; }).join("") +
+                  '</select></div>' +
+                  '<div><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Or Upload Photo (JPG/PNG/WEBP)</label><input type="file" accept="image/jpeg,image/png,image/webp" class="input" style="padding:6px;" onchange="handleNewItemPhoto(this)" /></div>' +
+                  '<div style="grid-column:1 / -1; display:flex; align-items:center; gap:12px;">' +
+                    '<img id="new-img-prev" src="' + esc(draftImg) + '" style="width:54px; height:54px; border-radius:10px; object-fit:cover; border:1px solid var(--border);" />' +
+                    '<div style="flex:1;"><label style="font-size:11px; font-weight:600; display:block; margin-bottom:4px;">Image Path / URL</label><input id="new-img-url" class="input" value="' + esc(draftImg.startsWith("data:") ? "(Uploaded photo ready)" : draftImg) + '" /></div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex; gap:8px; margin-top:16px;">' +
+                  '<button type="submit" class="btn btn-primary">Add Dish to Menu</button>' +
+                  '<button type="button" class="btn btn-outline" onclick="showAddForm=false;render()">Cancel</button>' +
+                '</div>' +
+              '</form>'
+            : '') +
+
+          '<div class="card table-wrap"><table><thead><tr><th>Dish</th><th>Category</th><th>Price</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
+          filteredMenu.map(function (it) {
             var out = it.is_sold_out === 1;
             return '<tr>' +
-              '<td style="display:flex; align-items:center; gap:10px;"><img src="' + it.image_url + '" style="width:44px; height:44px; border-radius:10px; object-fit:cover;" /><div><strong>' + it.name + '</strong><div class="muted" style="font-size:11px;">' + (it.is_veg === 1 ? "Veg" : "Non-Veg") + '</div></div></td>' +
-              '<td><strong>' + window.ChatkaraDemo.fmtINR(it.price) + '</strong></td>' +
+              '<td style="display:flex; align-items:center; gap:10px;"><img src="' + esc(it.image_url) + '" onerror="this.src=\'images/hero-chatkara.jpg\'" style="width:44px; height:44px; border-radius:10px; object-fit:cover;" /><div><strong>' + esc(it.name) + '</strong><div class="muted" style="font-size:11px;">' + (it.is_veg === 1 ? "Veg" : "Non-Veg") + '</div></div></td>' +
+              '<td><span class="badge badge-gold">' + esc(catMap[it.category_id] || "Menu") + '</span></td>' +
+              '<td><strong>' + D.fmtINR(it.price) + '</strong></td>' +
               '<td>' + (out ? '<span class="badge badge-red">Sold Out</span>' : '<span class="badge badge-green">Available</span>') + '</td>' +
               '<td style="text-align:right; white-space:nowrap;">' +
-                '<button class="btn btn-sm btn-outline" style="margin-right:6px;" onclick="editPrice(\'' + it.id + '\')">Edit Price</button>' +
-                '<button class="btn btn-sm ' + (out ? "btn-emerald" : "btn-danger") + '" onclick="toggleSoldOut(\'' + it.id + '\')">' + (out ? "Restore" : "Sold Out") + '</button>' +
+                '<button class="btn btn-sm btn-outline" style="margin-right:6px;" onclick="editPrice(\'' + esc(it.id) + '\')">Edit Price</button>' +
+                '<button class="btn btn-sm ' + (out ? "btn-emerald" : "btn-danger") + '" style="margin-right:6px;" onclick="toggleSoldOut(\'' + esc(it.id) + '\')">' + (out ? "Restore" : "Sold Out") + '</button>' +
+                '<button class="btn btn-sm btn-outline" style="color:var(--red);" onclick="deleteItem(\'' + esc(it.id) + '\')">Delete</button>' +
               '</td></tr>';
           }).join("") + '</tbody></table></div>';
       } else {
@@ -223,11 +457,11 @@
             var active = st.orders.find(function (o) { return o.table === t.number && o.status !== "COMPLETED"; });
             return '<div class="card" style="padding:16px;">' +
               '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
-                '<div><h3 style="margin:0; font-size:20px;">' + t.label + '</h3><div class="muted" style="font-size:11px;">' + t.section + ' • ' + t.capacity + ' seats</div></div>' +
-                (active ? window.ChatkaraDemo.statusBadge(active.status) : '<span class="badge badge-green">Free</span>') +
+                '<div><h3 style="margin:0; font-size:20px;">' + esc(t.label) + '</h3><div class="muted" style="font-size:11px;">' + esc(t.section) + ' • ' + t.capacity + ' seats</div></div>' +
+                (active ? D.statusBadge(active.status) : '<span class="badge badge-green">Free</span>') +
               '</div>' +
-              (active ? '<div style="margin-top:10px; font-size:11px; padding:8px; border-radius:8px; background:#faf9f5; border:1px solid var(--border);"><strong>' + active.orderNumber + '</strong> • ' + window.ChatkaraDemo.fmtINR(active.total) + '</div>' : '') +
-              '<a href="qr.html?table=' + t.number + '" target="_blank" class="btn btn-sm btn-primary" style="width:100%; margin-top:12px;">Open Table ' + t.number + ' QR ↗</a>' +
+              (active ? '<div style="margin-top:10px; font-size:11px; padding:8px; border-radius:8px; background:#faf9f5; border:1px solid var(--border);"><strong>' + esc(active.orderNumber) + '</strong> • ' + D.fmtINR(active.total) + '</div>' : '') +
+              '<a href="qr.html?table=' + esc(t.number) + '" target="_blank" class="btn btn-sm btn-primary" style="width:100%; margin-top:12px;">Open Table ' + esc(t.number) + ' QR ↗</a>' +
             '</div>';
           }).join("") + '</div>';
       }

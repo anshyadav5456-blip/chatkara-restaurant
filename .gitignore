@@ -10,3 +10,7 @@ public/uploads/*
 *.log
 *.tsbuildinfo
 .DS_Store
+
+data/backups/
+*.db-wal
+*.db-shm

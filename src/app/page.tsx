@@ -246,7 +246,6 @@ export default function HomePage() {
           <div className="flex items-center gap-4">
             <Link href="/t/chk-bandra-t03" className="hover:text-[#171717]">QR Menu</Link>
             <Link href="/track/CHK-LIVE-01?token=trk-live-t03" className="hover:text-[#171717]">Track Order</Link>
-            <Link href="/presentation" className="hover:text-[#171717]">Presentation</Link>
           </div>
         </div>
       </footer>

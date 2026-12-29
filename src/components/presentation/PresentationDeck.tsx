@@ -384,10 +384,10 @@ export function PresentationDeck() {
                 Live Table 03 QR
               </Link>
               <Link
-                href="/login"
+                href="/menu"
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
               >
-                Open App Portals
+                Browse Full Menu
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>

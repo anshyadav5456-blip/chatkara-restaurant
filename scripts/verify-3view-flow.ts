@@ -37,7 +37,7 @@ async function main() {
   // 1. Landing page & dedicated login pages
   const home = await req("/");
   assert(home.status === 200, "Landing page returns 200");
-  assert(home.text.includes("Owner Login") && home.text.includes("Manager Login") && home.text.includes("Order via Table 03 QR"), "Landing page presents only Owner, Manager & QR Ordering");
+  assert(home.text.includes("Order via Table 03 QR") && !home.text.includes('href="/owner/login"') && !home.text.includes('href="/manager/login"') && !home.text.includes('href="/login"'), "Landing page shows Customer QR Ordering and hides Owner/Manager login links");
   assert(!home.text.includes('href="/super-admin"') && !home.text.includes('href="/delivery"') && !home.text.includes('href="/reservations"') && !home.text.includes('href="/register"'), "Landing page has zero links to hidden portals");
 
   assert((await req("/owner/login")).status === 200, "/owner/login returns 200");

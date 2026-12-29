@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, QrCode, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/ui/primitives";
+
+export const metadata: Metadata = {
+  title: "Workspace Access — Chatkara Restaurant",
+  robots: { index: false, follow: false },
+};
 
 export default function LoginGatewayPage() {
   return (

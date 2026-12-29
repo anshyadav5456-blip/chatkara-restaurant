@@ -2,8 +2,8 @@ import React from "react";
 import Link from "next/link";
 import {
   QrCode,
-  ShieldCheck,
-  ClipboardList,
+  UtensilsCrossed,
+  Clock3,
   ArrowRight,
   Sparkles,
 } from "lucide-react";
@@ -34,64 +34,65 @@ export default function HomePage() {
     category_name: string;
   }[];
 
-  const portals = [
-    {
-      icon: ShieldCheck,
-      badge: "01 • OWNER",
-      title: "Owner Dashboard",
-      desc: "Live & historical IST revenue reports, best-selling dishes, table performance, GST & separate UPI Payment QR settings.",
-      href: "/owner/login",
-      cta: "Owner Login",
-      style: "bg-[#171717] text-white border-[#171717]",
-      ctaStyle: "text-[#C49A55]",
-    },
-    {
-      icon: ClipboardList,
-      badge: "02 • MANAGER",
-      title: "Manager Desk",
-      desc: "One focused workspace for live Orders (Accept → Prepare → Ready → Collected → Served & Mark Paid), Menu Editor & Table QR Codes.",
-      href: "/manager/login",
-      cta: "Manager Login",
-      style: "bg-white text-[#171717] border-[#EAEAEA]",
-      ctaStyle: "text-[#E87932]",
-    },
+  const highlights = [
     {
       icon: QrCode,
-      badge: "03 • CUSTOMER",
-      title: "QR Ordering System",
-      desc: "Mobile-first animated QR welcome screen, full digital menu with variants/add-ons, Pay at Counter or Demo UPI QR, and live order tracking.",
+      badge: "01 • SCAN",
+      title: "Table QR Ordering",
+      desc: "Scan your table QR code to open the digital menu instantly — no app download or customer account needed.",
       href: "/t/chk-bandra-t03",
       cta: "Open Table 03 QR",
       style: "bg-[#FBF6EC] text-[#171717] border-[#E8D5B0]",
       ctaStyle: "text-[#8A6D3B]",
     },
+    {
+      icon: UtensilsCrossed,
+      badge: "02 • CUSTOMIZE",
+      title: "Full Digital Menu",
+      desc: "Explore Starters, Indian Mains, Tandoor specials, Beverages & Desserts with variants, add-ons and live prices.",
+      href: "/menu",
+      cta: "Browse Full Menu",
+      style: "bg-white text-[#171717] border-[#EAEAEA]",
+      ctaStyle: "text-[#E87932]",
+    },
+    {
+      icon: Clock3,
+      badge: "03 • TRACK LIVE",
+      title: "Real-Time Order Status",
+      desc: "Follow every stage from Order Received to Preparing, Ready for Pickup, and Served right from your phone.",
+      href: "/track/CHK-LIVE-01?token=trk-live-t03",
+      cta: "Track Demo Order",
+      style: "bg-[#171717] text-white border-[#171717]",
+      ctaStyle: "text-[#C49A55]",
+    },
   ];
 
   return (
     <div className="min-h-screen bg-[#F8F6F1] text-[#171717]">
-      {/* Minimal Navbar — strictly 3 portals */}
+      {/* Customer-Facing Navbar */}
       <header className="sticky top-0 z-30 border-b border-[#EAEAEA] bg-[#F8F6F1]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/">
             <BrandLogo />
           </Link>
           <nav className="hidden items-center gap-6 text-sm font-medium text-[#525252] md:flex">
-            <Link href="/menu" className="hover:text-[#171717] transition-colors">Customer QR Menu</Link>
+            <Link href="/menu" className="hover:text-[#171717] transition-colors">Digital Menu</Link>
             <Link href="/t/chk-bandra-t03" className="hover:text-[#171717] transition-colors">Table 03 Demo</Link>
             <Link href="/track/CHK-LIVE-01?token=trk-live-t03" className="hover:text-[#171717] transition-colors">Track Order</Link>
           </nav>
           <div className="flex items-center gap-2">
             <Link
-              href="/manager/login"
-              className="rounded-lg border border-[#EAEAEA] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] hover:bg-[#EFEBE1] transition-colors"
+              href="/menu"
+              className="hidden sm:inline-flex rounded-lg border border-[#EAEAEA] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] hover:bg-[#EFEBE1] transition-colors"
             >
-              Manager Login
+              View Menu
             </Link>
             <Link
-              href="/owner/login"
-              className="rounded-lg bg-[#171717] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2a2a2a] transition-colors"
+              href="/t/chk-bandra-t03"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#E87932] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#D46722] transition-colors"
             >
-              Owner Login
+              <QrCode className="h-3.5 w-3.5" />
+              Order Now
             </Link>
           </div>
         </div>
@@ -103,13 +104,13 @@ export default function HomePage() {
           <div className="lg:col-span-6 animate-fade-in">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E8D5B0] bg-[#FBF6EC] px-3.5 py-1 text-xs font-medium text-[#8A6D3B]">
               <Sparkles className="h-3.5 w-3.5 text-[#E87932]" />
-              Modern Indian Hospitality • Focused 3-View System
+              Modern Indian Hospitality • Seamless Table QR Dining
             </div>
             <h1 className="mt-5 font-serif text-4xl font-bold leading-[1.08] tracking-tight text-[#171717] sm:text-5xl lg:text-[54px]">
-              One Owner. One Manager. Effortless QR Ordering.
+              Authentic Flavors. Effortless Table Ordering.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#525252]">
-              Experience <strong>Chatkara Restaurant</strong> — streamlined to only what matters: direct table QR ordering for guests, a crisp daily desk for your Manager, and live IST insights for the Owner.
+              Welcome to <strong>Chatkara Restaurant</strong> — explore our curated Indian menu right from your table, customize spice levels and add-ons, pay via Demo UPI QR or Pay at Counter, and watch your order move live.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -120,18 +121,11 @@ export default function HomePage() {
                 Order via Table 03 QR
               </Link>
               <Link
-                href="/manager/login"
+                href="/menu"
                 className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#171717] bg-white px-5 text-sm font-semibold text-[#171717] hover:bg-[#EFEBE1] transition-colors"
               >
-                <ClipboardList className="h-4 w-4" />
-                Manager Login
-              </Link>
-              <Link
-                href="/owner/login"
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#171717] px-5 text-sm font-semibold text-white hover:bg-[#2a2a2a] transition-colors"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                Owner Login
+                <UtensilsCrossed className="h-4 w-4" />
+                Browse Full Menu
               </Link>
             </div>
           </div>
@@ -146,7 +140,7 @@ export default function HomePage() {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3 pb-2 text-xs text-[#6B665D]">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <span className="font-medium text-[#171717]">Orders save 24/7 (Asia/Kolkata IST)</span>
+                  <span className="font-medium text-[#171717]">No Account Needed • Direct Table Ordering</span>
                 </div>
                 <span className="font-semibold text-[#C49A55]">Demo Ready</span>
               </div>
@@ -155,10 +149,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3 Core Views */}
+      {/* Customer Experience Highlights */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
         <div className="grid gap-5 md:grid-cols-3">
-          {portals.map((p) => {
+          {highlights.map((p) => {
             const Icon = p.icon;
             return (
               <Link
@@ -248,11 +242,11 @@ export default function HomePage() {
 
       <footer className="border-t border-[#EAEAEA] bg-[#F8F6F1] py-7 text-center text-xs text-[#6B665D]">
         <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>© {new Date().getFullYear()} Chatkara Restaurant • Demo Edition</span>
+          <span>© {new Date().getFullYear()} Chatkara Restaurant • Powered by VELTRX</span>
           <div className="flex items-center gap-4">
             <Link href="/t/chk-bandra-t03" className="hover:text-[#171717]">QR Menu</Link>
-            <Link href="/manager/login" className="hover:text-[#171717]">Manager Login</Link>
-            <Link href="/owner/login" className="hover:text-[#171717]">Owner Login</Link>
+            <Link href="/track/CHK-LIVE-01?token=trk-live-t03" className="hover:text-[#171717]">Track Order</Link>
+            <Link href="/presentation" className="hover:text-[#171717]">Presentation</Link>
           </div>
         </div>
       </footer>

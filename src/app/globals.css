@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-charcoal: #171717;
+  --color-charcoal-soft: #262626;
+  --color-cream: #F8F6F1;
+  --color-cream-dark: #EFEBE1;
+  --color-orange-brand: #E87932;
+  --color-orange-hover: #D46722;
+  --color-gold-brand: #C49A55;
+  --color-soft-grey: #EAEAEA;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
+}
+
+:root {
+  --bg-cream: #F8F6F1;
+  --surface-white: #FFFFFF;
+  --ink-charcoal: #171717;
+  --accent-orange: #E87932;
+  --accent-gold: #C49A55;
+  --border-grey: #EAEAEA;
+}
+
+html,
+body {
+  background-color: var(--bg-cream);
+  color: var(--ink-charcoal);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d0c8;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b7b1a5;
+}
+
+/* Subtle keyframes */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in {
+  animation: fadeInUp 0.28s ease-out both;
+}
+
+@keyframes welcomeScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-welcome {
+  animation: welcomeScaleIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-welcome,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Thermal & Printable Sheets */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .thermal-ticket {
+    width: 78mm !important;
+    margin: 0 auto !important;
+    padding: 4mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    font-family: "Courier New", Courier, monospace !important;
+    font-size: 11px !important;
+  }
+  @page {
+    margin: 6mm;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* Presentation Deck Animations */
+@keyframes slideStageIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ambientLinePulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1.0);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-slide-in {
+  animation: slideStageIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ambient-pulse {
+  animation: ambientLinePulse 3s ease-in-out infinite;
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 18s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-in,
+  .animate-ambient-pulse,
+  .animate-ken-burns {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Presentation PDF Export */
+.presentation-print-only {
+  display: none;
+}
+
+@media print {
+  .presentation-screen-only {
+    display: none !important;
+  }
+  .presentation-print-only {
+    display: block !important;
+  }
+  .presentation-print-page {
+    width: 100vw !important;
+    height: 100vh !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    overflow: hidden !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .presentation-print-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+}
+
